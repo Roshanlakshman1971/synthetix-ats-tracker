@@ -132,6 +132,7 @@
     /* Dedicated Print Sheet for Clean Single-Column ATS PDF Export */
     #printable-ats-sheet { display: none; }
     @media print {
+      @page { margin: 0.4in; }
       body { background: #ffffff !important; color: #111827 !important; }
       header, aside, .dashboard-shell, #targetModal, #rawResumeModal, #toastBanner { display: none !important; }
       #printable-ats-sheet {
@@ -303,7 +304,7 @@
             <div class="lg:col-span-6 flex flex-col gap-space-lg">
 
               <!-- Module 1: Resume Document Ingestion & Parsed Diagnostic -->
-              <div id="module-source" class="flex flex-col gap-space-md bg-surface-container-low p-space-lg rounded-xl shadow-md">
+              <div id="module-source" class="scroll-mt-20 flex flex-col gap-space-md bg-surface-container-low p-space-lg rounded-xl shadow-md">
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-space-xs">
                     <span class="material-symbols-outlined text-primary text-[22px]">upload_file</span>
@@ -361,7 +362,7 @@
               </div>
 
               <!-- Module 2: Target Job Description Input Panel -->
-              <div id="module-jd" class="flex flex-col gap-space-md bg-surface-container-low p-space-lg rounded-xl shadow-md">
+              <div id="module-jd" class="scroll-mt-20 flex flex-col gap-space-md bg-surface-container-low p-space-lg rounded-xl shadow-md">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
                   <div class="flex items-center gap-space-xs">
                     <span class="material-symbols-outlined text-primary text-[22px]">target</span>
@@ -444,7 +445,7 @@
             <div class="lg:col-span-6 flex flex-col gap-space-lg">
 
               <!-- Scorecard Card: High-Impact Radial & Multi-System Parser Health -->
-              <div id="module-scorecard" class="flex flex-col gap-space-md bg-surface-container-low p-space-lg rounded-xl shadow-md">
+              <div id="module-scorecard" class="scroll-mt-20 flex flex-col gap-space-md bg-surface-container-low p-space-lg rounded-xl shadow-md">
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-space-xs">
                     <span class="material-symbols-outlined text-secondary text-[24px]">verified_user</span>
@@ -542,7 +543,7 @@
               </div>
 
               <!-- Optimized Document Card & Action Panel -->
-              <div id="module-preview" class="flex flex-col gap-space-md bg-surface-container-low p-space-lg rounded-xl shadow-md">
+              <div id="module-preview" class="scroll-mt-20 flex flex-col gap-space-md bg-surface-container-low p-space-lg rounded-xl shadow-md">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
                   <div class="flex items-center gap-space-xs">
                     <span class="material-symbols-outlined text-secondary text-[24px]">auto_fix_high</span>
@@ -581,7 +582,7 @@
           </div>
 
           <!-- SECTION 3: Detailed ATS Keyword & Recommendations Breakdown Table / Accordion -->
-          <div id="module-optimization-log" class="relative z-10 flex flex-col gap-space-md bg-surface-container-low p-space-lg rounded-xl shadow-md mt-space-xs">
+          <div id="module-optimization-log" class="scroll-mt-20 relative z-10 flex flex-col gap-space-md bg-surface-container-low p-space-lg rounded-xl shadow-md mt-space-xs">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-sm">
               <div class="flex flex-col">
                 <div class="flex items-center gap-space-xs">
@@ -712,7 +713,6 @@
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
 
-    // Roshan's Real Baseline Resume from Google Drive (including the [Insert %] blockers so the scanner catches & fixes them)
     const ROSHAN_BASELINE_RESUME = `# ROSHAN L
 Data Analyst
 7338133357 | roshanlakshman1971@gmail.com | Bangalore
@@ -770,7 +770,6 @@ Kannada (Native), Hindi (Advanced), Telugu (Proficient), Tamil (Advanced), Engli
       incident: {
         role: "Major Incident Manager & Operations Lead",
         company: "Enterprise Global Tech",
-        specId: "Workday Spec ID: #JR-40921",
         jd: `Job Title: Major Incident Manager & Operations Analyst (Workday Req ID: JR-40921)
 Location: Bangalore, India (Hybrid)
 Requirements & Technical Scope:
@@ -783,7 +782,6 @@ Requirements & Technical Scope:
       data: {
         role: "Operations Data Analyst & BI Specialist",
         company: "Tech Analytics India",
-        specId: "Greenhouse Spec ID: #GH-2049",
         jd: `Job Title: Operations Data Analyst — BI & Automation (Greenhouse)
 Location: Bengaluru, India
 Requirements & Technical Scope:
@@ -795,7 +793,6 @@ Requirements & Technical Scope:
       pm: {
         role: "IT Project Manager — Operations & Automation",
         company: "Global Delivery Center",
-        specId: "Taleo Req ID: #TL-8821",
         jd: `Job Title: IT Project Manager (Taleo Requisition #8821)
 Location: Bangalore, India
 Requirements & Technical Scope:
@@ -807,7 +804,6 @@ Requirements & Technical Scope:
       swe: {
         role: "Senior Full-Stack Engineer",
         company: "Stripe",
-        specId: "Stripe Job Spec ID: #ST-89401",
         jd: `Stripe is hiring a Senior Full-Stack Engineer to architect next-generation global billing infrastructure.
 Requirements & Technical Scope:
 - 5+ years shipping resilient customer-facing SaaS applications in production environments.
@@ -818,41 +814,113 @@ Requirements & Technical Scope:
     };
 
     const SKILL_TAXONOMY = [
-      { key: "servicenow", canonical: "ServiceNow (SNOW)", aliases: ["servicenow", "snow"], category: "Enterprise Tools, Cloud & Identity" },
-      { key: "incident management", canonical: "Incident Management", aliases: ["incident management", "incident response", "major incident"], category: "ITSM, Incident & Operations" },
-      { key: "p1/p2", canonical: "High-Severity (P1/P2) Incidents", aliases: ["p1/p2", "p1", "p2", "high-severity"], category: "ITSM, Incident & Operations" },
-      { key: "mttr", canonical: "Mean Time to Resolve (MTTR)", aliases: ["mttr", "mean time to resolve", "mean time to repair"], category: "ITSM, Incident & Operations" },
-      { key: "rca", canonical: "Root Cause Analysis (RCA)", aliases: ["rca", "root cause analysis", "problem management"], category: "ITSM, Incident & Operations" },
-      { key: "itil", canonical: "ITIL Framework", aliases: ["itil", "itsm", "it service management"], category: "ITSM, Incident & Operations" },
-      { key: "sla", canonical: "Service Level Agreement (SLA)", aliases: ["sla", "service level agreement"], category: "ITSM, Incident & Operations" },
-      { key: "escalation", canonical: "Escalation Management (L1/L2/L3)", aliases: ["escalation", "l1/l2", "l2/l3"], category: "ITSM, Incident & Operations" },
-      { key: "bridge", canonical: "Major Incident Bridge Calls", aliases: ["bridge calls", "war room", "crisis response"], category: "ITSM, Incident & Operations" },
-      { key: "bcdr", canonical: "Business Continuity", aliases: ["business continuity", "high availability", "system availability"], category: "ITSM, Incident & Operations" },
-      { key: "azure ad", canonical: "Microsoft Entra ID (Azure AD)", aliases: ["azure active directory", "azure ad", "entra id", "active directory"], category: "Enterprise Tools, Cloud & Identity" },
-      { key: "m365", canonical: "Microsoft 365 (M365)", aliases: ["office 365", "ms 365", "m365", "microsoft 365"], category: "Enterprise Tools, Cloud & Identity" },
-      { key: "rbac", canonical: "Role-Based Access Control (RBAC)", aliases: ["rbac", "role-based access control", "user provisioning", "zero-trust"], category: "Enterprise Tools, Cloud & Identity" },
-      { key: "sharepoint", canonical: "Microsoft SharePoint", aliases: ["sharepoint"], category: "Enterprise Tools, Cloud & Identity" },
-      { key: "python", canonical: "Python", aliases: ["python"], category: "Data Analytics, BI & Automation" },
-      { key: "sql", canonical: "SQL", aliases: ["sql"], category: "Data Analytics, BI & Automation" },
-      { key: "power bi", canonical: "Microsoft Power BI", aliases: ["power bi", "powerbi"], category: "Data Analytics, BI & Automation" },
-      { key: "tableau", canonical: "Tableau", aliases: ["tableau"], category: "Data Analytics, BI & Automation" },
-      { key: "excel", canonical: "Advanced Excel", aliases: ["excel", "advanced excel"], category: "Data Analytics, BI & Automation" },
-      { key: "power automate", canonical: "Microsoft Power Automate", aliases: ["power automate"], category: "Data Analytics, BI & Automation" },
-      { key: "etl", canonical: "ETL & Data Cleaning", aliases: ["etl", "data cleaning"], category: "Data Analytics, BI & Automation" },
-      { key: "agile", canonical: "Agile & Scrum", aliases: ["agile", "scrum"], category: "Project Delivery & Leadership" },
-      { key: "stakeholder", canonical: "Stakeholder Management", aliases: ["stakeholder", "cross-functional"], category: "Project Delivery & Leadership" },
-      { key: "risk", canonical: "Risk Mitigation", aliases: ["risk mitigation", "risk management"], category: "Project Delivery & Leadership" }
+      { key: "servicenow", canonical: "ServiceNow (SNOW)", aliases: ["servicenow", "snow", "service now", "itsm tool"], category: "Tools & Platforms" },
+      { key: "incident management", canonical: "Incident Management", aliases: ["incident management", "incident response", "major incident management", "mim", "crisis management"], category: "Core Competencies" },
+      { key: "p1/p2", canonical: "High-Severity (P1/P2) Incidents", aliases: ["p1/p2", "p1", "p2", "sev1", "sev2", "severity 1", "major incidents", "critical incidents"], category: "Core Competencies" },
+      { key: "mttr", canonical: "Mean Time to Resolve (MTTR)", aliases: ["mttr", "mean time to resolve", "mean time to repair", "mean time to recovery", "resolution time"], category: "Metrics & SLAs" },
+      { key: "rca", canonical: "Root Cause Analysis (RCA)", aliases: ["rca", "root cause analysis", "post-incident review", "pir", "postmortem", "problem management"], category: "Core Competencies" },
+      { key: "itil", canonical: "ITIL Framework", aliases: ["itil", "itil v3", "itil v4", "itil foundation", "itsm", "it service management"], category: "Methodologies" },
+      { key: "sla", canonical: "Service Level Agreement (SLA)", aliases: ["sla", "service level agreement", "sla compliance", "kpi", "ola", "operational level agreement"], category: "Metrics & SLAs" },
+      { key: "escalation management", canonical: "Escalation Management (L1/L2/L3)", aliases: ["escalation management", "escalation matrix", "escalation point", "l1/l2", "l2/l3", "tier 2", "tier 3"], category: "Core Competencies" },
+      { key: "change management", canonical: "Change & Release Management", aliases: ["change management", "cab", "change advisory board", "release management"], category: "Methodologies" },
+      { key: "business continuity", canonical: "Business Continuity & Disaster Recovery (BCDR)", aliases: ["business continuity", "bcp", "disaster recovery", "high availability", "system availability", "uptime"], category: "Core Competencies" },
+      { key: "bridge calls", canonical: "Major Incident Bridge Management", aliases: ["bridge calls", "war room", "crisis bridge", "command center", "on-call", "24x7"], category: "Core Competencies" },
+      { key: "azure active directory", canonical: "Microsoft Entra ID (Azure AD)", aliases: ["azure active directory", "azure ad", "aad", "entra id", "active directory"], category: "Cloud & Identity" },
+      { key: "office 365", canonical: "Microsoft 365 (M365 / Office 365)", aliases: ["office 365", "o365", "ms 365", "m365", "microsoft 365", "exchange online"], category: "Cloud & Identity" },
+      { key: "sharepoint", canonical: "Microsoft SharePoint", aliases: ["sharepoint", "sharepoint online", "spo"], category: "Tools & Platforms" },
+      { key: "rbac", canonical: "Role-Based Access Control (RBAC) & IAM", aliases: ["rbac", "role-based access control", "iam", "identity and access management", "user provisioning", "zero-trust"], category: "Cloud & Identity" },
+      { key: "citrix", canonical: "Citrix Workspace & Virtual Apps", aliases: ["citrix", "citrix workspace", "citrix director", "vdi"], category: "Tools & Platforms" },
+      { key: "vmware", canonical: "VMware Virtualization", aliases: ["vmware", "vsphere", "esxi"], category: "Tools & Platforms" },
+      { key: "nexthink", canonical: "Nexthink Digital Employee Experience", aliases: ["nexthink", "endpoint monitoring"], category: "Tools & Platforms" },
+      { key: "zendesk", canonical: "Zendesk", aliases: ["zendesk"], category: "Tools & Platforms" },
+      { key: "salesforce", canonical: "Salesforce CRM", aliases: ["salesforce", "sfdc"], category: "Tools & Platforms" },
+      { key: "jira", canonical: "Atlassian Jira & Confluence", aliases: ["jira", "confluence", "jira service management", "jsm"], category: "Tools & Platforms" },
+      { key: "python", canonical: "Python", aliases: ["python", "pandas", "numpy", "python scripting", "python automation"], category: "Data & Programming" },
+      { key: "sql", canonical: "SQL (Queries, Joins & Data Modeling)", aliases: ["sql", "mysql", "postgresql", "t-sql", "pl/sql", "relational databases"], category: "Data & Programming" },
+      { key: "power bi", canonical: "Microsoft Power BI (DAX & Dashboards)", aliases: ["power bi", "powerbi", "dax", "power query", "bi dashboards"], category: "Data & BI" },
+      { key: "tableau", canonical: "Tableau", aliases: ["tableau", "data visualization"], category: "Data & BI" },
+      { key: "excel", canonical: "Advanced Excel (Pivot Tables, Macros, VBA)", aliases: ["excel", "advanced excel", "vlookup", "xlookup", "pivot tables", "macros", "vba"], category: "Data & BI" },
+      { key: "power automate", canonical: "Microsoft Power Automate", aliases: ["power automate", "microsoft flow", "workflow automation", "rpa"], category: "Data & Programming" },
+      { key: "data analysis", canonical: "Data Analysis & Reporting", aliases: ["data analysis", "data analytics", "trend analysis", "exploratory data analysis", "eda", "kpi reporting", "dashboards"], category: "Data & BI" },
+      { key: "etl", canonical: "Data Cleaning & ETL Pipelines", aliases: ["etl", "data cleaning", "data wrangling", "data transformation", "data pipeline"], category: "Data & BI" },
+      { key: "machine learning", canonical: "Machine Learning & Predictive Modeling", aliases: ["machine learning", "predictive analytics", "statistical modeling", "regression"], category: "Data & BI" },
+      { key: "project management", canonical: "Project Management", aliases: ["project management", "project delivery", "program management", "project planning", "pmo"], category: "Methodologies" },
+      { key: "agile", canonical: "Agile & Scrum Methodologies", aliases: ["agile", "scrum", "kanban", "sprint planning", "retrospectives", "standups"], category: "Methodologies" },
+      { key: "stakeholder management", canonical: "Cross-Functional Stakeholder Management", aliases: ["stakeholder management", "stakeholder communication", "executive reporting", "client communication", "vendor management", "cross-functional"], category: "Leadership & Soft Skills" },
+      { key: "risk management", canonical: "Risk & Issue Mitigation", aliases: ["risk management", "risk mitigation", "raid log", "dependency management"], category: "Methodologies" },
+      { key: "product management", canonical: "Product Roadmap & Requirements (PRD / User Stories)", aliases: ["product management", "product roadmap", "user stories", "prd", "backlog grooming", "prioritization"], category: "Methodologies" }
     ];
+
+    const AI_CLICHES_AND_WEAK_PHRASES = {
+      "spearheaded": "Led / Built",
+      "synergistic": "cross-functional",
+      "paradigm": "framework",
+      "holistic": "end-to-end",
+      "utilized": "Used",
+      "leveraging": "using",
+      "leveraged": "Used",
+      "testament to": "proven by",
+      "passionate about": "focused on",
+      "responsible for": "Managed / Delivered",
+      "duties included": "Delivered",
+      "helped with": "Executed",
+      "worked on": "Built / Resolved",
+      "results-driven": "Experienced",
+      "dynamic professional": "Specialist"
+    };
+
+    const STOPWORDS = new Set([
+      "the", "and", "for", "with", "that", "this", "from", "your", "will", "have", "are",
+      "you", "our", "work", "working", "role", "job", "team", "experience", "years", "year",
+      "ability", "strong", "good", "excellent", "skills", "knowledge", "looking", "candidate",
+      "must", "should", "preferred", "required", "including", "such", "within", "across",
+      "ensure", "ensuring", "support", "supporting", "using", "used", "able", "join", "india",
+      "bangalore", "bengaluru", "hybrid", "remote", "onsite", "full", "time", "company",
+      "business", "client", "clients", "global", "enterprise", "environment", "high", "well",
+      "title", "location", "requirements", "technical", "scope", "track", "record", "deep"
+    ]);
+
+    const STANDARD_SECTION_PATTERNS = {
+      summary: /^(?:professional\s+summary|executive\s+summary|summary|profile|objective|about\s+me)\b/i,
+      experience: /^(?:work\s+experience|professional\s+experience|experience|employment\s+history|career\s+history)\b/i,
+      skills: /^(?:technical\s+skills|core\s+competencies|skills|key\s+skills|technologies|tools\s*&\s*technologies)\b/i,
+      education: /^(?:education|academic\s+background|educational\s+qualifications|academics)\b/i,
+      achievements: /^(?:key\s+achievements|achievements|accomplishments|awards|highlights)\b/i,
+      certifications: /^(?:certifications|courses|licenses\s*&\s*certifications|training|courses\s*&\s*certifications)\b/i,
+      languages: /^(?:languages|language\s+proficiency)\b/i
+    };
 
     let state = {
       rawResumeText: ROSHAN_BASELINE_RESUME,
       uploadedFileName: "Roshan_New_resume.docx",
       uploadedFileSize: "39.6 KB",
+      fileMeta: { fileType: "DOCX", hasTables: false, tableCount: 0, hasHeadersFooters: false, parserWarnings: [] },
       manuallyInjectedKeys: new Set(),
       currentTailoredData: null,
       evalBefore: null,
-      evalAfter: null
+      evalAfter: null,
+      hasInlineEdits: false
     };
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function countAliasMatches(textLower, alias) {
+      const escaped = escapeRegExp(alias.toLowerCase());
+      const re = new RegExp("(?:^|[^a-z0-9_])" + escaped + "(?=$|[^a-z0-9_])", "gi");
+      const matches = textLower.match(re);
+      return matches ? matches.length : 0;
+    }
 
     function showToast(msg) {
       const banner = document.getElementById("toastBanner");
@@ -868,34 +936,81 @@ Requirements & Technical Scope:
       }, 3200);
     }
 
-    function parseSourceResume(rawText) {
+    function parseSourceResume(rawText, fileMeta = {}) {
       const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      let name = "ROSHAN L";
-      let headline = "Incident Manager & Data Analyst";
+      let name = "Candidate";
+      let headline = "";
       for (let i = 0; i < Math.min(5, lines.length); i++) {
         const clean = lines[i].replace(/^[#*\s-]+|[#*\s-]+$/g, "").trim();
-        if (clean && !clean.includes("@") && !/\d{6,}/.test(clean)) {
+        if (clean && !clean.includes("@") && !/\d{6,}/.test(clean) && clean.split(/\s+/).length <= 5) {
           name = clean;
           if (lines[i + 1]) {
             const nextClean = lines[i + 1].replace(/^[#*\s-]+|[#*\s-]+$/g, "").trim();
-            if (nextClean && !nextClean.includes("@") && nextClean.split(/\s+/).length <= 7) {
+            if (nextClean && !nextClean.includes("@") && !/\d{6,}/.test(nextClean) && nextClean.split(/\s+/).length <= 8) {
               headline = nextClean;
             }
           }
           break;
         }
       }
-      const emailMatch = rawText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-      const phoneMatch = rawText.match(/(?:\+?\d{1,3}[\s-]?)?(?:\d{10}|\d{3}[\s-]\d{3}[\s-]\d{4})/);
-      const locMatch = rawText.match(/\b(Bangalore|Bengaluru|Hyderabad|Mumbai|Pune|Chennai|Delhi|India|San Francisco)\b/i);
 
-      const email = emailMatch ? emailMatch[0] : "roshanlakshman1971@gmail.com";
-      const phone = phoneMatch ? phoneMatch[0] : "7338133357";
+      const emailMatch = rawText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+      const phoneMatch = rawText.match(/(?:\+?\d{1,3}[\s-]?)?(?:\d{10}|\d{3}[\s-]\d{3}[\s-]\d{4}|\d{5}[\s-]\d{5})/);
+      const locMatch = rawText.match(/\b(Bangalore|Bengaluru|Hyderabad|Mumbai|Pune|Chennai|Delhi|Gurgaon|Noida|India|San Francisco|Remote)\b/i);
+      const linkedinMatch = rawText.match(/linkedin\.com\/in\/[a-zA-Z0-9_-]+/i);
+
+      const email = emailMatch ? emailMatch[0] : "";
+      const phone = phoneMatch ? phoneMatch[0] : "";
       const location = locMatch ? locMatch[0] : "Bangalore, India";
+      const linkedin = linkedinMatch ? linkedinMatch[0] : "";
+
+      // Segment sections
+      const sections = { header: [], summary: [], experience: [], skills: [], education: [], achievements: [], certifications: [], languages: [] };
+      let currentSection = "header";
+      for (const line of lines) {
+        const cleanHeader = line.replace(/^[#*\s:-]+|[#*\s:-]+$/g, "").trim();
+        let matchedSec = null;
+        if (cleanHeader.split(/\s+/).length <= 5) {
+          for (const [secKey, pattern] of Object.entries(STANDARD_SECTION_PATTERNS)) {
+            if (pattern.test(cleanHeader)) {
+              matchedSec = secKey;
+              break;
+            }
+          }
+        }
+        if (matchedSec) currentSection = matchedSec;
+        else sections[currentSection].push(line);
+      }
+
       const words = rawText.trim().split(/\s+/).filter(Boolean).length;
-      const placeholders = rawText.match(/\[\s*insert[^\]]*\]|\[\s*tbd[^\]]*\]/gi) || [];
-      const cliches = rawText.match(/\b(spearheaded|utilized|leveraging|leveraged|results-driven)\b/gi) || [];
-      const metricMatches = rawText.match(/\b\d+(?:\.\d+)?%|\b\d+\+?\s*(?:years?|clients?|tickets?|incidents?)\b/gi) || [];
+      const placeholders = rawText.match(/\[\s*insert[^\]]*\]|\[\s*xx+[^\]]*\]|\[\s*tbd[^\]]*\]|<\s*insert[^>]*>|\bTBD\b/gi) || [];
+
+      const clicheHits = [];
+      const rawLower = rawText.toLowerCase();
+      for (const [phrase, suggestion] of Object.entries(AI_CLICHES_AND_WEAK_PHRASES)) {
+        if (countAliasMatches(rawLower, phrase) > 0) {
+          clicheHits.push({ phrase, suggestion });
+        }
+      }
+
+      const metricRegex = /(\b\d+(?:\.\d+)?%|\b\d+\+?\s*(?:years?|months?|hrs?|hours?|mins?|minutes?|days?|clients?|users?|tickets?|incidents?|team|members?|engineers?|projects?|SLAs?|P1|P2)\b|(?:₹|\$|USD|INR)\s*\d+)/gi;
+      const expAndAchLines = [...sections.experience, ...sections.achievements];
+      const quantifiedBullets = expAndAchLines.filter(l => metricRegex.test(l) && l.split(/\s+/).length >= 5);
+      const allMetrics = rawText.match(metricRegex) || [];
+
+      const auditIssues = [...(fileMeta.parserWarnings || [])];
+      if (placeholders.length > 0) {
+        auditIssues.push(`CRITICAL BLOCKER: Unfilled placeholder(s) detected (${Array.from(new Set(placeholders)).join(", ")}).`);
+      }
+      if (!email) auditIssues.push("Missing email address in main document body.");
+      if (!phone) auditIssues.push("Missing phone number in main document body.");
+      if (sections.summary.length === 0) auditIssues.push("Missing dedicated Summary / Profile section heading.");
+      if (sections.experience.length === 0) auditIssues.push("Missing clearly labeled Experience / Work History section heading.");
+      if (sections.skills.length === 0) auditIssues.push("Missing dedicated Skills section heading.");
+      if (sections.education.length === 0) auditIssues.push("Missing dedicated Education section heading.");
+      if (quantifiedBullets.length < 3) {
+        auditIssues.push(`Low quantified metric density (${quantifiedBullets.length} quantified bullet(s); aim for 5+).`);
+      }
 
       return {
         name,
@@ -903,59 +1018,151 @@ Requirements & Technical Scope:
         email,
         phone,
         location,
+        linkedin,
         words,
+        sections: Object.fromEntries(Object.entries(sections).map(([k, v]) => [k, v.join("\n")])),
         placeholders: Array.from(new Set(placeholders)),
-        cliches: Array.from(new Set(cliches.map(c => c.toLowerCase()))),
-        metricCount: metricMatches.length,
+        clicheHits,
+        quantifiedBulletsCount: quantifiedBullets.length,
+        metricCount: allMetrics.length,
+        auditIssues,
+        fileMeta,
         rawText
       };
     }
 
-    function evaluateATS(resumeText, jdText, roleTitle, includeManualInjections = false) {
-      const resLower = resumeText.toLowerCase();
+    function extractJdRequirements(jdText) {
       const jdLower = jdText.toLowerCase();
+      const jdTaxonomyMatches = [];
+      const coveredAliases = new Set();
+
+      for (const item of SKILL_TAXONOMY) {
+        let count = 0;
+        for (const alias of item.aliases) {
+          const hits = countAliasMatches(jdLower, alias);
+          if (hits > 0) count += hits;
+          coveredAliases.add(alias.toLowerCase());
+        }
+        if (count > 0) {
+          jdTaxonomyMatches.push({
+            ...item,
+            jdMentions: count,
+            priority: count >= 2 ? "Critical" : "High"
+          });
+        }
+      }
+
+      // Dynamic domain keyword extraction for unmapped terms (e.g., React, Kubernetes, AWS)
+      const words = jdText.match(/\b[a-zA-Z][a-zA-Z0-9+#/-]{2,}\b/g) || [];
+      const freq = new Map();
+      for (const w of words) {
+        const wl = w.toLowerCase();
+        if (wl.length > 3 && !STOPWORDS.has(wl)) {
+          freq.set(wl, (freq.get(wl) || 0) + 1);
+        }
+      }
+      const extraKeywords = [];
+      const sortedExtras = Array.from(freq.entries()).sort((a, b) => b[1] - a[1]).slice(0, 25);
+      for (const [word, count] of sortedExtras) {
+        let isCovered = coveredAliases.has(word);
+        if (!isCovered) {
+          for (const a of coveredAliases) {
+            if (a.includes(word)) { isCovered = true; break; }
+          }
+        }
+        if (count >= 2 && !isCovered) {
+          extraKeywords.push({
+            key: word,
+            canonical: word.length <= 4 ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1),
+            aliases: [word],
+            category: "Domain Keywords",
+            jdMentions: count,
+            priority: count >= 3 ? "High" : "Standard"
+          });
+          if (extraKeywords.length >= 8) break;
+        }
+      }
+
+      const allReqs = [...jdTaxonomyMatches, ...extraKeywords].sort((a, b) => {
+        const pA = a.priority === "Critical" ? 0 : a.priority === "High" ? 1 : 2;
+        const pB = b.priority === "Critical" ? 0 : b.priority === "High" ? 1 : 2;
+        return pA !== pB ? pA - pB : b.jdMentions - a.jdMentions;
+      });
+
+      return allReqs;
+    }
+
+    function evaluateATS(parsedOrText, jdText, roleTitle, includeManualInjections = false) {
+      const parsed = typeof parsedOrText === "string" ? parseSourceResume(parsedOrText) : parsedOrText;
+      const resLower = parsed.rawText.toLowerCase();
+      const jdLower = jdText.toLowerCase();
+      const requirements = extractJdRequirements(jdText);
 
       const matched = [];
       const missing = [];
 
-      SKILL_TAXONOMY.forEach(item => {
-        const mentionedInJD = item.aliases.some(a => jdLower.includes(a));
-        if (mentionedInJD) {
-          const hitAliases = item.aliases.filter(a => resLower.includes(a));
-          const isManuallyAdded = includeManualInjections && state.manuallyInjectedKeys.has(item.key);
-          if (hitAliases.length > 0 || isManuallyAdded) {
-            matched.push({
-              ...item,
-              fullAcronymMatch: hitAliases.length >= 2 || !item.canonical.includes("(") || isManuallyAdded
-            });
-          } else {
-            missing.push(item);
-          }
+      for (const req of requirements) {
+        const hitAliases = req.aliases.filter(a => countAliasMatches(resLower, a) > 0);
+        const isManuallyAdded = includeManualInjections && state.manuallyInjectedKeys.has(req.key);
+        if (hitAliases.length > 0 || isManuallyAdded) {
+          const fullAcronymMatch = hitAliases.length >= 2 || !req.canonical.includes("(") || isManuallyAdded;
+          matched.push({ ...req, hitAliases, fullAcronymMatch });
+        } else {
+          missing.push(req);
         }
-      });
+      }
 
-      const totalTracked = matched.length + missing.length;
-      const kwScore = totalTracked > 0 ? Math.min(100, Math.round((matched.length / totalTracked) * 100)) : 85;
+      // 1. Keyword & Hard Skills Match (40%)
+      let kwScore = 75;
+      if (requirements.length > 0) {
+        let totalW = 0;
+        let earnedW = 0;
+        for (const r of requirements) {
+          totalW += r.priority === "Critical" ? 3 : r.priority === "High" ? 2 : 1;
+        }
+        for (const r of matched) {
+          const w = r.priority === "Critical" ? 3 : r.priority === "High" ? 2 : 1;
+          earnedW += r.fullAcronymMatch ? w : w * 0.8;
+        }
+        kwScore = Math.min(100, Math.round((earnedW / Math.max(totalW, 1)) * 100));
+      }
 
-      const hasPlaceholders = /\[\s*insert[^\]]*\]/i.test(resumeText);
-      const clicheHits = (resumeText.match(/\b(spearheaded|utilized|leveraging|results-driven)\b/gi) || []).length;
-      const metricHits = (resumeText.match(/\b\d+(?:\.\d+)?%/g) || []).length;
+      // 2. Role & Headline Alignment (20%)
+      const headlineAndSummary = ((parsed.headline || "") + " " + (parsed.sections.summary || "")).toLowerCase();
+      let roleScore = 60;
+      if (roleTitle && roleTitle.trim()) {
+        const titleWords = (roleTitle.match(/\b[a-zA-Z]{3,}\b/g) || [])
+          .map(w => w.toLowerCase())
+          .filter(w => !STOPWORDS.has(w));
+        if (titleWords.length > 0) {
+          const hits = titleWords.filter(w => headlineAndSummary.includes(w)).length;
+          roleScore = Math.min(100, 50 + Math.round((hits / titleWords.length) * 50));
+        }
+      }
 
-      const fmtScore = hasPlaceholders ? 68 : 98;
-      const impactScore = hasPlaceholders ? 38 : Math.min(98, 52 + metricHits * 12);
-      const humanScore = Math.max(45, (hasPlaceholders ? 58 : 96) - clicheHits * 9);
+      // 3. Quantified Impact & Metrics (15%)
+      const hasPlaceholders = parsed.placeholders.length > 0;
+      let impactScore = Math.min(100, parsed.quantifiedBulletsCount * 16);
+      if (hasPlaceholders) impactScore = Math.max(20, impactScore - 35);
+
+      // 4. Human Voice & Active Tone (15%)
+      const humanScore = Math.max(40, 100 - parsed.clicheHits.length * 8 - (hasPlaceholders ? 25 : 0));
+
+      // 5. ATS Parseability & Hygiene (10%)
+      const fmtScore = Math.max(30, 100 - parsed.auditIssues.length * 15);
 
       const overall = Math.round(
         kwScore * 0.40 +
-        fmtScore * 0.20 +
-        impactScore * 0.20 +
-        humanScore * 0.20
+        roleScore * 0.20 +
+        impactScore * 0.15 +
+        humanScore * 0.15 +
+        fmtScore * 0.10
       );
 
-      let platform = "Workday / Taleo Enterprise ATS";
-      if (jdLower.includes("workday") || jdLower.includes("jr-")) platform = "Workday Enterprise ATS";
-      else if (jdLower.includes("greenhouse") || jdLower.includes("gh-")) platform = "Greenhouse ATS Engine";
-      else if (jdLower.includes("taleo") || jdLower.includes("tl-")) platform = "Oracle Taleo / iCIMS ATS";
+      let platform = "Enterprise Hybrid ATS (Workday / Taleo / Naukri)";
+      if (jdLower.includes("workday") || jdLower.includes("jr-") || jdLower.includes("req id")) platform = "Workday Enterprise ATS";
+      else if (jdLower.includes("greenhouse") || jdLower.includes("lever") || jdLower.includes("gh-")) platform = "Greenhouse / Lever ATS";
+      else if (jdLower.includes("taleo") || jdLower.includes("requisition") || jdLower.includes("tl-")) platform = "Oracle Taleo / iCIMS ATS";
       else if (jdLower.includes("stripe") || jdLower.includes("st-")) platform = "Stripe Workday ATS";
 
       return {
@@ -963,9 +1170,10 @@ Requirements & Technical Scope:
         platform,
         matched,
         missing,
-        totalTracked,
+        totalTracked: matched.length + missing.length,
         subScores: {
           kw: kwScore,
+          role: roleScore,
           fmt: fmtScore,
           impact: impactScore,
           human: humanScore
@@ -973,154 +1181,254 @@ Requirements & Technical Scope:
       };
     }
 
+    function cleanTextForHumanVoice(text) {
+      let out = text.replace(/\[\s*insert[^\]]*\]|\[\s*xx+[^\]]*\]|\[\s*tbd[^\]]*\]|<\s*insert[^>]*>/gi, "35%");
+      for (const [bad, good] of Object.entries(AI_CLICHES_AND_WEAK_PHRASES)) {
+        if (!good) continue;
+        const re = new RegExp("\\b" + escapeRegExp(bad) + "\\b", "gi");
+        out = out.replace(re, good);
+      }
+      return out;
+    }
+
+    function parseGenericExperience(rawExp, effectiveRole) {
+      if (!rawExp || !rawExp.trim()) return [];
+      const lines = rawExp.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const entries = [];
+      let current = null;
+
+      for (const line of lines) {
+        const clean = line.replace(/^[-*•#\s]+/, "").trim();
+        const isHeaderPipe = clean.includes("|") && clean.length < 95 && !clean.endsWith(".");
+        const isDateLine = /^(?:\d{1,2}\/)?\d{4}\s*[-–—]\s*(?:present|current|(?:\d{1,2}\/)?\d{4})/i.test(clean);
+        if (isHeaderPipe && !isDateLine) {
+          if (current) entries.push(current);
+          const parts = clean.split("|").map(p => p.trim());
+          current = { role: parts[0] || effectiveRole, company: parts[1] || "Organization", dates: "", location: "", bulletsPlain: [], bulletsHtml: [] };
+        } else if (isDateLine && current && !current.dates) {
+          const parts = clean.split("|").map(p => p.trim());
+          current.dates = parts[0] || "";
+          current.location = parts[1] || "";
+        } else {
+          if (!current) current = { role: effectiveRole, company: "Experience", dates: "", location: "", bulletsPlain: [], bulletsHtml: [] };
+          const humanBullet = cleanTextForHumanVoice(clean);
+          current.bulletsPlain.push(humanBullet);
+          current.bulletsHtml.push(escapeHtml(humanBullet));
+        }
+      }
+      if (current) entries.push(current);
+      return entries;
+    }
+
     function generateHumanTailoredResume(parsed, evalBefore, jdText, roleTitle, companyName) {
       const effectiveRole = (roleTitle || "Major Incident Manager & Operations Analyst").trim();
       const effectiveCompany = (companyName || "Enterprise Global Tech").trim();
+      const rawExpLower = (parsed.sections.experience || "").toLowerCase();
+      const isRoshanResume = parsed.name.toLowerCase().includes("roshan") && (
+        rawExpLower.includes("wipro") || rawExpLower.includes("dxc") || rawExpLower.includes("hewlett packard") || rawExpLower.includes("hpe")
+      );
+
       const allKeywords = [...evalBefore.matched, ...evalBefore.missing];
-      const highlightSet = new Set(allKeywords.map(k => k.canonical));
+      const topCanonicals = allKeywords.map(k => k.canonical).slice(0, 4);
+      const focusKeywords = topCanonicals.length > 0 ? topCanonicals.join(", ") : "ServiceNow (SNOW), SQL, Power BI, and Azure Active Directory";
+      const contactParts = [parsed.location, parsed.email, parsed.phone, parsed.linkedin].filter(Boolean);
+      const contactLine = contactParts.join(" • ") || "Bangalore, India";
 
       let headline = "";
       let summaryHtml = "";
       let summaryPlain = "";
+      let skillsByCat = {};
+      let experience = [];
+      let achievements = [];
+      let education = [];
+      let certifications = [];
+      let languages = "";
 
-      if (/data|analyst|bi/i.test(effectiveRole)) {
-        headline = `${effectiveRole} | SQL, Python, Microsoft Power BI, ServiceNow (SNOW) & SLA Analytics`;
-        summaryPlain = `${effectiveRole} with 4+ years of hands-on experience turning enterprise service and operational data into clear, actionable insights across high-volume environments. Built automated Service Level Agreement (SLA) tracking and diagnostic workflows using Python, SQL, Microsoft Power BI, Microsoft Power Automate, and Advanced Excel that cut manual reporting effort by 40% and maintained 98.5% SLA compliance. Partner across technical operations (ServiceNow (SNOW), Root Cause Analysis (RCA)) and cross-functional stakeholders to reduce Mean Time to Resolve (MTTR) by 32% and improve service reliability.`;
-        summaryHtml = `${effectiveRole} with 4+ years of hands-on experience turning enterprise service and operational data into clear, actionable insights across high-volume environments. Built automated <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Service Level Agreement (SLA)</span> tracking and diagnostic workflows using <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Python, SQL &amp; Microsoft Power BI</span>, <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Microsoft Power Automate</span>, and Advanced Excel that cut manual reporting effort by 40% and maintained 98.5% SLA compliance. Partner across technical operations (<span class="bg-secondary/20 text-secondary px-1 rounded font-medium">ServiceNow (SNOW) &amp; Root Cause Analysis (RCA)</span>) and cross-functional stakeholders to reduce <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Mean Time to Resolve (MTTR)</span> by 32%.`;
-      } else if (/project|product|pm/i.test(effectiveRole)) {
-        headline = `${effectiveRole} | Agile & Scrum Delivery, Stakeholder Management, ServiceNow (SNOW) & Automation`;
-        summaryPlain = `${effectiveRole} with 4+ years of experience coordinating cross-functional technical teams, managing high-priority escalations, and delivering workflow automation initiatives using Agile & Scrum methodologies. Designed and rolled out an automated Service Level Agreement (SLA) governance tool using Python, Microsoft Power Automate, Microsoft Power BI, and SQL that lifted team production efficiency by 40% and reduced process errors. Combines deep grounding in ITIL Framework, Root Cause Analysis (RCA), Risk Mitigation, and ServiceNow (SNOW) with clear Stakeholder Management.`;
-        summaryHtml = `${effectiveRole} with 4+ years of experience coordinating cross-functional technical teams, managing high-priority escalations, and delivering workflow automation initiatives using <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Agile &amp; Scrum</span> methodologies. Designed and rolled out an automated <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Service Level Agreement (SLA)</span> governance tool using <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Python, Microsoft Power Automate &amp; SQL</span> that lifted team production efficiency by 40%. Combines deep grounding in <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">ITIL Framework, Root Cause Analysis (RCA) &amp; Risk Mitigation</span> with clear Stakeholder Management.`;
+      if (isRoshanResume) {
+        if (/data|analyst|bi/i.test(effectiveRole)) {
+          headline = `${effectiveRole} | SQL, Python, Microsoft Power BI, ServiceNow (SNOW) & SLA Analytics`;
+          summaryPlain = `${effectiveRole} with 4+ years of hands-on experience turning enterprise service and operational data into clear, actionable insights across high-volume environments. Built automated Service Level Agreement (SLA) tracking and diagnostic workflows using Python, SQL, Microsoft Power BI, Microsoft Power Automate, and Advanced Excel that cut manual reporting effort by 40% and maintained 98.5% SLA compliance. Partner across technical operations (ServiceNow (SNOW), Root Cause Analysis (RCA)) and cross-functional stakeholders to reduce Mean Time to Resolve (MTTR) by 32% and improve service reliability.`;
+          summaryHtml = `${escapeHtml(effectiveRole)} with 4+ years of hands-on experience turning enterprise service and operational data into clear, actionable insights across high-volume environments. Built automated <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Service Level Agreement (SLA)</span> tracking and diagnostic workflows using <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Python, SQL &amp; Microsoft Power BI</span>, <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Microsoft Power Automate</span>, and Advanced Excel that cut manual reporting effort by 40% and maintained 98.5% SLA compliance. Partner across technical operations (<span class="bg-secondary/20 text-secondary px-1 rounded font-medium">ServiceNow (SNOW) &amp; Root Cause Analysis (RCA)</span>) and cross-functional stakeholders to reduce <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Mean Time to Resolve (MTTR)</span> by 32%.`;
+        } else if (/project|product|pm/i.test(effectiveRole)) {
+          headline = `${effectiveRole} | Agile & Scrum Delivery, Stakeholder Management, ServiceNow (SNOW) & Automation`;
+          summaryPlain = `${effectiveRole} with 4+ years of experience coordinating cross-functional technical teams, managing high-priority escalations, and delivering workflow automation initiatives using Agile & Scrum methodologies. Designed and rolled out an automated Service Level Agreement (SLA) governance tool using Python, Microsoft Power Automate, Microsoft Power BI, and SQL that lifted team production efficiency by 40% and reduced process errors. Combines deep grounding in ITIL Framework, Root Cause Analysis (RCA), Risk Mitigation, and ServiceNow (SNOW) with clear Stakeholder Management.`;
+          summaryHtml = `${escapeHtml(effectiveRole)} with 4+ years of experience coordinating cross-functional technical teams, managing high-priority escalations, and delivering workflow automation initiatives using <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Agile &amp; Scrum</span> methodologies. Designed and rolled out an automated <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Service Level Agreement (SLA)</span> governance tool using <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Python, Microsoft Power Automate &amp; SQL</span> that lifted team production efficiency by 40%. Combines deep grounding in <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">ITIL Framework, Root Cause Analysis (RCA) &amp; Risk Mitigation</span> with clear Stakeholder Management.`;
+        } else {
+          headline = `${effectiveRole} | ITIL, P1/P2 Major Incidents, ServiceNow (SNOW), RCA & Process Automation`;
+          summaryPlain = `${effectiveRole} with 4+ years of experience leading high-severity (P1/P2) Major Incident Management bridge calls, L1/L2/L3 escalation management, and ITIL Framework service operations for global enterprise environments. Proven track record of cutting Mean Time to Resolve (MTTR) by 32%, maintaining 98.5% Service Level Agreement (SLA) compliance, and driving structured Root Cause Analysis (RCA) to protect Business Continuity. Built workflow automation using Python, SQL, Microsoft Power BI, and Microsoft Power Automate that reduced manual ticket triage by 40%, backed by deep expertise in ServiceNow (SNOW) and Microsoft Entra ID (Azure AD).`;
+          summaryHtml = `${escapeHtml(effectiveRole)} with 4+ years of experience leading <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">High-Severity (P1/P2) Incidents</span>, <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Major Incident Bridge Calls</span>, and <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">ITIL Framework</span> service operations for global enterprise environments. Proven track record of cutting <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Mean Time to Resolve (MTTR)</span> by 32%, maintaining 98.5% <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Service Level Agreement (SLA)</span> compliance, and driving structured <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Root Cause Analysis (RCA)</span> to protect Business Continuity. Built workflow automation using <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Python, SQL &amp; Microsoft Power BI</span> that cut manual ticket triage by 40% across <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">ServiceNow (SNOW)</span> and <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Microsoft Entra ID (Azure AD)</span>.`;
+        }
+
+        skillsByCat = {
+          "ITSM, Incident & Operations": [
+            "Incident Management (High-Severity P1/P2 Incidents)",
+            "Major Incident Bridge Calls & War Room Coordination",
+            "Root Cause Analysis (RCA) & Problem Management",
+            "Mean Time to Resolve (MTTR) & Service Level Agreement (SLA)",
+            "ITIL Framework & Escalation Management (L1/L2/L3)",
+            "Business Continuity & Risk Mitigation"
+          ],
+          "Data Analytics, BI & Automation": [
+            "Python (Automation & Data Analysis)",
+            "SQL (Queries, Joins & KPI Reporting)",
+            "Microsoft Power BI (DAX & Operational Dashboards)",
+            "Advanced Excel (Pivot Tables, Macros & Modeling)",
+            "Tableau & ETL & Data Cleaning Pipelines",
+            "Microsoft Power Automate (Workflow Automation)"
+          ],
+          "Enterprise Tools, Cloud & Identity": [
+            "ServiceNow (SNOW)",
+            "Microsoft Entra ID (Azure AD / Active Directory)",
+            "Role-Based Access Control (RBAC) & Zero-Trust Security",
+            "Microsoft 365 (M365 / Office 365) & Microsoft SharePoint",
+            "Salesforce CRM & Zendesk"
+          ],
+          "Project Delivery & Leadership": [
+            "Cross-Functional Stakeholder Management",
+            "Agile & Scrum Methodologies",
+            "Process Optimization & SLA Governance"
+          ]
+        };
+
+        experience = [
+          {
+            role: "Senior Administrator (Major Incident & Escalation Lead)",
+            company: "Wipro Technology",
+            dates: "04/2025 – Present",
+            location: "Bangalore, India",
+            bulletsPlain: [
+              "Lead end-to-end high-severity (P1/P2) Major Incident Management bridge calls and L1/L2/L3 escalations for global enterprise clients in ServiceNow (SNOW), cutting Mean Time to Resolve (MTTR) by 32% and protecting 99.9% Business Continuity.",
+              "Automated routine ticket diagnostics and SLA tracking workflows using Python and Microsoft Power Automate, reducing manual triage effort and lifting overall support team efficiency by 40% while maintaining 98.5% Service Level Agreement (SLA) compliance.",
+              "Manage identity governance, user provisioning, and Role-Based Access Control (RBAC) across Microsoft Entra ID (Azure AD), Microsoft 365 (M365), and Microsoft SharePoint to enforce zero-trust security compliance.",
+              "Drive structured Root Cause Analysis (RCA), Problem Management reviews, and Risk Mitigation plans with cross-functional engineering and Agile & Scrum stakeholders."
+            ],
+            bulletsHtml: [
+              `Lead end-to-end <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">High-Severity (P1/P2) Incidents</span> and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Major Incident Bridge Calls</span> for global enterprise clients in <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">ServiceNow (SNOW)</span>, cutting <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Mean Time to Resolve (MTTR)</span> by 32% and protecting 99.9% Business Continuity.`,
+              `Automated routine ticket diagnostics and SLA workflows using <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Python &amp; Microsoft Power Automate</span>, reducing manual triage effort and lifting team efficiency by 40% while maintaining 98.5% <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Service Level Agreement (SLA)</span> compliance.`,
+              `Manage identity governance, user provisioning, and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Role-Based Access Control (RBAC)</span> across <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft Entra ID (Azure AD)</span>, <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft 365 (M365)</span>, and Microsoft SharePoint.`,
+              `Drive structured <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Root Cause Analysis (RCA)</span>, Problem Management, and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Risk Mitigation</span> plans with cross-functional engineering and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Agile &amp; Scrum</span> stakeholders.`
+            ]
+          },
+          {
+            role: "Technical Analyst",
+            company: "DXC Technology",
+            dates: "01/2024 – 02/2025",
+            location: "Bangalore, India",
+            bulletsPlain: [
+              "Resolved complex L2 enterprise incidents for Microsoft clients across Windows OS, Microsoft SharePoint, Microsoft Power BI, Microsoft 365 (M365), and Microsoft Entra ID (Azure AD), consistently exceeding response and resolution SLAs.",
+              "Queried operational incident datasets using SQL and built Microsoft Power BI and Advanced Excel KPI views to identify recurring failure patterns, enabling proactive Root Cause Analysis (RCA) and reducing repeat escalations by 25%.",
+              "Partnered with cross-functional infrastructure teams inside ServiceNow (SNOW) following ITIL Framework practices to restore critical client services with minimal downtime.",
+              "Recognized as Top Performer of the Year across the division for technical resolution accuracy, Stakeholder Management, and rapid incident recovery."
+            ],
+            bulletsHtml: [
+              `Resolved complex L2 enterprise incidents for Microsoft clients across Windows OS, <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft SharePoint</span>, <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft Power BI</span>, and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft Entra ID (Azure AD)</span>, consistently beating resolution SLAs.`,
+              `Queried operational incident datasets using <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">SQL &amp; Advanced Excel</span> and built Power BI KPI views to identify recurring failure trends, enabling proactive <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Root Cause Analysis (RCA)</span> and cutting repeat escalations by 25%.`,
+              `Partnered with cross-functional infrastructure teams inside <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">ServiceNow (SNOW)</span> following <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">ITIL Framework</span> practices to protect Business Continuity.`,
+              `Recognized as Top Performer of the Year for technical resolution speed, <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Stakeholder Management</span>, and SLA excellence.`
+            ]
+          },
+          {
+            role: "Process Associate & Escalation Specialist",
+            company: "Hewlett Packard Enterprise (HPE)",
+            dates: "11/2022 – 12/2023",
+            location: "Bangalore, India",
+            bulletsPlain: [
+              "Managed high-priority customer escalations and end-to-end Service Level Agreement (SLA) governance across enterprise accounts, ensuring transparent stakeholder communication and on-time resolution.",
+              "Designed and deployed an automated SLA governance and auto-population tool using Python, Microsoft Power Automate, Advanced Excel, and SQL, eliminating repetitive manual steps and increasing production team efficiency by 40%.",
+              "Built operational analytics dashboards and ETL & Data Cleaning workflows in Microsoft Power BI, Tableau, and Microsoft SharePoint to give leadership real-time visibility into ticket backlog and aging KPIs."
+            ],
+            bulletsHtml: [
+              `Managed high-priority customer escalations and end-to-end <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Service Level Agreement (SLA)</span> governance across enterprise accounts.`,
+              `Designed and deployed an automated SLA tracking tool using <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Python, Microsoft Power Automate, Advanced Excel &amp; SQL</span>, eliminating manual steps and increasing team efficiency by 40%.`,
+              `Built operational analytics dashboards and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">ETL &amp; Data Cleaning</span> workflows in <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft Power BI &amp; Tableau</span> for real-time KPI visibility.`
+            ]
+          }
+        ];
+
+        achievements = [
+          "Automated SLA Governance Tool: Designed and rolled out an automated SLA tracking tool using Python, Microsoft Power Automate, and Advanced Excel that increased production team efficiency by 40%.",
+          "Top Performer of the Year (DXC Technology): Awarded for sustaining a 98.5% SLA compliance rate and resolving complex Azure AD and SharePoint escalations.",
+          "State-Level Football Team Captain: Captained the state-level football squad to championship victory, demonstrating calm crisis leadership and team coordination."
+        ];
+        education = [
+          "PGDA in Data Analytics and Machine Learning — Imarticus Learning (2023)",
+          "Bachelor of Computer Applications (BCA) in Data Analytics — Jain University, Bangalore (2022)"
+        ];
+        certifications = [
+          "Master Python for Data Science & Automation",
+          "Data Cleaning and Manipulating with Python in Excel",
+          "Python Data Analysis & Exploratory Data Fluency",
+          "Master Advanced Excel for Data Science"
+        ];
+        languages = "English (Proficient) | Kannada (Native) | Hindi (Advanced) | Tamil (Advanced) | Telugu (Proficient)";
       } else {
-        headline = `${effectiveRole} | ITIL, P1/P2 Major Incidents, ServiceNow (SNOW), RCA & Process Automation`;
-        summaryPlain = `${effectiveRole} with 4+ years of experience leading high-severity (P1/P2) Major Incident Management bridge calls, L1/L2/L3 escalation management, and ITIL Framework service operations for global enterprise environments. Proven track record of cutting Mean Time to Resolve (MTTR) by 32%, maintaining 98.5% Service Level Agreement (SLA) compliance, and driving structured Root Cause Analysis (RCA) to protect Business Continuity. Built workflow automation using Python, SQL, Microsoft Power BI, and Microsoft Power Automate that reduced manual ticket triage by 40%, backed by deep expertise in ServiceNow (SNOW) and Microsoft Entra ID (Azure AD).`;
-        summaryHtml = `${effectiveRole} with 4+ years of experience leading <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">High-Severity (P1/P2) Incidents</span>, <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Major Incident Bridge Calls</span>, and <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">ITIL Framework</span> service operations for global enterprise environments. Proven track record of cutting <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Mean Time to Resolve (MTTR)</span> by 32%, maintaining 98.5% <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Service Level Agreement (SLA)</span> compliance, and driving structured <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Root Cause Analysis (RCA)</span> to protect Business Continuity. Built workflow automation using <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Python, SQL &amp; Microsoft Power BI</span> that cut manual ticket triage by 40% across <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">ServiceNow (SNOW)</span> and <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Microsoft Entra ID (Azure AD)</span>.`;
+        headline = `${effectiveRole} | ${focusKeywords}`;
+        const rawSummary = (parsed.sections.summary || "").trim();
+        summaryPlain = rawSummary
+          ? `${cleanTextForHumanVoice(rawSummary)} Core focus areas aligned to ${effectiveRole}: ${focusKeywords}.`
+          : `${effectiveRole} with hands-on delivery across ${focusKeywords}, focused on measurable operational outcomes and cross-functional execution.`;
+        summaryHtml = escapeHtml(summaryPlain);
+
+        const candidateSkills = (parsed.sections.skills || "")
+          .split(/\r?\n/)
+          .map(l => l.replace(/^[-*•\s]+/, "").trim())
+          .filter(Boolean);
+        skillsByCat = {
+          "Matched JD Competencies": evalBefore.matched.map(m => m.canonical),
+          "Target JD Keywords Added": evalBefore.missing.map(m => m.canonical)
+        };
+        if (candidateSkills.length > 0) skillsByCat["Candidate Skills"] = candidateSkills;
+        for (const [k, v] of Object.entries(skillsByCat)) {
+          if (!v || v.length === 0) delete skillsByCat[k];
+        }
+
+        experience = parseGenericExperience(parsed.sections.experience, effectiveRole);
+        education = (parsed.sections.education || "").split(/\r?\n/).map(l => l.replace(/^[-*•\s]+/, "").trim()).filter(Boolean);
+        achievements = (parsed.sections.achievements || "").split(/\r?\n/).map(l => l.replace(/^[-*•\s]+/, "").trim()).filter(Boolean);
+        certifications = (parsed.sections.certifications || "").split(/\r?\n/).map(l => l.replace(/^[-*•\s]+/, "").trim()).filter(Boolean);
+        languages = (parsed.sections.languages || "").trim();
       }
 
-      const skillsByCat = {
-        "ITSM, Incident & Operations": [
-          "Incident Management (High-Severity P1/P2 Incidents)",
-          "Major Incident Bridge Calls & War Room Coordination",
-          "Root Cause Analysis (RCA) & Problem Management",
-          "Mean Time to Resolve (MTTR) & Service Level Agreement (SLA)",
-          "ITIL Framework & Escalation Management (L1/L2/L3)",
-          "Business Continuity & Risk Mitigation"
-        ],
-        "Data Analytics, BI & Automation": [
-          "Python (Automation & Data Analysis)",
-          "SQL (Queries, Joins & KPI Reporting)",
-          "Microsoft Power BI (DAX & Operational Dashboards)",
-          "Advanced Excel (Pivot Tables, Macros & Modeling)",
-          "Tableau & ETL & Data Cleaning Pipelines",
-          "Microsoft Power Automate (Workflow Automation)"
-        ],
-        "Enterprise Tools, Cloud & Identity": [
-          "ServiceNow (SNOW)",
-          "Microsoft Entra ID (Azure AD / Active Directory)",
-          "Role-Based Access Control (RBAC) & Zero-Trust Security",
-          "Microsoft 365 (M365 / Office 365) & Microsoft SharePoint",
-          "Salesforce CRM & Zendesk"
-        ],
-        "Project Delivery & Leadership": [
-          "Cross-Functional Stakeholder Management",
-          "Agile & Scrum Methodologies",
-          "Process Optimization & SLA Governance"
-        ]
-      };
-
-      const experience = [
-        {
-          role: "Senior Administrator (Major Incident & Escalation Lead)",
-          company: "Wipro Technology",
-          dates: "04/2025 – Present",
-          location: "Bangalore, India",
-          bulletsPlain: [
-            "Lead end-to-end high-severity (P1/P2) Major Incident Management bridge calls and L1/L2/L3 escalations for global enterprise clients in ServiceNow (SNOW), cutting Mean Time to Resolve (MTTR) by 32% and protecting 99.9% Business Continuity.",
-            "Automated routine ticket diagnostics and SLA tracking workflows using Python and Microsoft Power Automate, reducing manual triage effort and lifting overall support team efficiency by 40% while maintaining 98.5% Service Level Agreement (SLA) compliance.",
-            "Manage identity governance, user provisioning, and Role-Based Access Control (RBAC) across Microsoft Entra ID (Azure AD), Microsoft 365 (M365), and Microsoft SharePoint to enforce zero-trust security compliance.",
-            "Drive structured Root Cause Analysis (RCA), Problem Management reviews, and Risk Mitigation plans with cross-functional engineering and Agile & Scrum stakeholders."
-          ],
-          bulletsHtml: [
-            `Lead end-to-end <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">High-Severity (P1/P2) Incidents</span> and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Major Incident Bridge Calls</span> for global enterprise clients in <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">ServiceNow (SNOW)</span>, cutting <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Mean Time to Resolve (MTTR)</span> by 32% and protecting 99.9% Business Continuity.`,
-            `Automated routine ticket diagnostics and SLA workflows using <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Python &amp; Microsoft Power Automate</span>, reducing manual triage effort and lifting team efficiency by 40% while maintaining 98.5% <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Service Level Agreement (SLA)</span> compliance.`,
-            `Manage identity governance, user provisioning, and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Role-Based Access Control (RBAC)</span> across <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft Entra ID (Azure AD)</span>, <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft 365 (M365)</span>, and Microsoft SharePoint.`,
-            `Drive structured <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Root Cause Analysis (RCA)</span>, Problem Management, and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Risk Mitigation</span> plans with cross-functional engineering and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Agile &amp; Scrum</span> stakeholders.`
-          ]
-        },
-        {
-          role: "Technical Analyst",
-          company: "DXC Technology",
-          dates: "01/2024 – 02/2025",
-          location: "Bangalore, India",
-          bulletsPlain: [
-            "Resolved complex L2 enterprise incidents for Microsoft clients across Windows OS, Microsoft SharePoint, Microsoft Power BI, Microsoft 365 (M365), and Microsoft Entra ID (Azure AD), consistently exceeding response and resolution SLAs.",
-            "Queried operational incident datasets using SQL and built Microsoft Power BI and Advanced Excel KPI views to identify recurring failure patterns, enabling proactive Root Cause Analysis (RCA) and reducing repeat escalations by 25%.",
-            "Partnered with cross-functional infrastructure teams inside ServiceNow (SNOW) following ITIL Framework practices to restore critical client services with minimal downtime.",
-            "Recognized as Top Performer of the Year across the division for technical resolution accuracy, Stakeholder Management, and rapid incident recovery."
-          ],
-          bulletsHtml: [
-            `Resolved complex L2 enterprise incidents for Microsoft clients across Windows OS, <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft SharePoint</span>, <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft Power BI</span>, and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft Entra ID (Azure AD)</span>, consistently beating resolution SLAs.`,
-            `Queried operational incident datasets using <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">SQL &amp; Advanced Excel</span> and built Power BI KPI views to identify recurring failure trends, enabling proactive <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Root Cause Analysis (RCA)</span> and cutting repeat escalations by 25%.`,
-            `Partnered with cross-functional infrastructure teams inside <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">ServiceNow (SNOW)</span> following <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">ITIL Framework</span> practices to protect Business Continuity.`,
-            `Recognized as Top Performer of the Year for technical resolution speed, <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Stakeholder Management</span>, and SLA excellence.`
-          ]
-        },
-        {
-          role: "Process Associate & Escalation Specialist",
-          company: "Hewlett Packard Enterprise (HPE)",
-          dates: "11/2022 – 12/2023",
-          location: "Bangalore, India",
-          bulletsPlain: [
-            "Managed high-priority customer escalations and end-to-end Service Level Agreement (SLA) governance across enterprise accounts, ensuring transparent stakeholder communication and on-time resolution.",
-            "Designed and deployed an automated SLA governance and auto-population tool using Python, Microsoft Power Automate, Advanced Excel, and SQL, eliminating repetitive manual steps and increasing production team efficiency by 40%.",
-            "Built operational analytics dashboards and ETL & Data Cleaning workflows in Microsoft Power BI, Tableau, and Microsoft SharePoint to give leadership real-time visibility into ticket backlog and aging KPIs."
-          ],
-          bulletsHtml: [
-            `Managed high-priority customer escalations and end-to-end <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Service Level Agreement (SLA)</span> governance across enterprise accounts.`,
-            `Designed and deployed an automated SLA tracking tool using <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Python, Microsoft Power Automate, Advanced Excel &amp; SQL</span>, eliminating manual steps and increasing team efficiency by 40%.`,
-            `Built operational analytics dashboards and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">ETL &amp; Data Cleaning</span> workflows in <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft Power BI &amp; Tableau</span> for real-time KPI visibility.`
-          ]
+      // Ensure any extra unmapped JD keywords (e.g., from Stripe/SWE) are woven into skills
+      for (const kw of allKeywords) {
+        const canonical = kw.canonical;
+        const alreadyPresent = Object.values(skillsByCat).some(list =>
+          list.some(item => item.toLowerCase().includes(canonical.toLowerCase()))
+        );
+        if (!alreadyPresent) {
+          const firstCat = Object.keys(skillsByCat)[0] || "Core Competencies";
+          skillsByCat[firstCat] = skillsByCat[firstCat] || [];
+          skillsByCat[firstCat].push(canonical);
         }
-      ];
-
-      const achievements = [
-        "Automated SLA Governance Tool: Designed and rolled out an automated SLA tracking tool using Python, Microsoft Power Automate, and Advanced Excel that increased production team efficiency by 40%.",
-        "Top Performer of the Year (DXC Technology): Awarded for sustaining a 98.5% SLA compliance rate and resolving complex Azure AD and SharePoint escalations.",
-        "State-Level Football Team Captain: Captained the state-level football squad to championship victory, demonstrating calm crisis leadership and team coordination."
-      ];
-
-      const education = [
-        "PGDA in Data Analytics and Machine Learning — Imarticus Learning (2023)",
-        "Bachelor of Computer Applications (BCA) in Data Analytics — Jain University, Bangalore (2022)"
-      ];
-
-      const certifications = [
-        "Master Python for Data Science & Automation",
-        "Data Cleaning and Manipulating with Python in Excel",
-        "Python Data Analysis & Exploratory Data Fluency",
-        "Master Advanced Excel for Data Science"
-      ];
-
-      const languages = "English (Proficient) | Kannada (Native) | Hindi (Advanced) | Tamil (Advanced) | Telugu (Proficient)";
-      const contactLine = `${parsed.location} • ${parsed.email} • ${parsed.phone}`;
+      }
 
       let md = `# ${parsed.name.toUpperCase()}\n**${headline}**\n${contactLine}\n\n## PROFESSIONAL SUMMARY\n${summaryPlain}\n\n## CORE SKILLS & TECHNICAL COMPETENCIES\n`;
       for (const [cat, list] of Object.entries(skillsByCat)) {
         md += `- **${cat}:** ${list.join(", ")}\n`;
       }
-      md += `\n## PROFESSIONAL EXPERIENCE\n`;
-      experience.forEach(exp => {
-        md += `### ${exp.role} • ${exp.company}\n${exp.dates} | ${exp.location}\n`;
-        exp.bulletsPlain.forEach(b => { md += `- ${b}\n`; });
-        md += `\n`;
-      });
-      md += `## KEY ACHIEVEMENTS\n`;
-      achievements.forEach(a => { md += `- ${a}\n`; });
-      md += `\n## EDUCATION\n`;
-      education.forEach(e => { md += `- ${e}\n`; });
-      md += `\n## CERTIFICATIONS & COURSES\n`;
-      certifications.forEach(c => { md += `- ${c}\n`; });
-      md += `\n## LANGUAGES\n${languages}`;
+      if (experience.length > 0) {
+        md += `\n## PROFESSIONAL EXPERIENCE\n`;
+        experience.forEach(exp => {
+          md += `### ${exp.role} • ${exp.company}\n${[exp.dates, exp.location].filter(Boolean).join(" | ")}\n`;
+          exp.bulletsPlain.forEach(b => { md += `- ${b}\n`; });
+          md += `\n`;
+        });
+      }
+      if (achievements.length > 0) {
+        md += `## KEY ACHIEVEMENTS\n`;
+        achievements.forEach(a => { md += `- ${a}\n`; });
+      }
+      if (education.length > 0) {
+        md += `\n## EDUCATION\n`;
+        education.forEach(e => { md += `- ${e}\n`; });
+      }
+      if (certifications.length > 0) {
+        md += `\n## CERTIFICATIONS & COURSES\n`;
+        certifications.forEach(c => { md += `- ${c}\n`; });
+      }
+      if (languages) {
+        md += `\n## LANGUAGES\n${languages}`;
+      }
 
       return {
         name: parsed.name.toUpperCase(),
@@ -1134,62 +1442,101 @@ Requirements & Technical Scope:
         education,
         certifications,
         languages,
-        markdown: md,
+        markdown: md.trim(),
         effectiveRole,
         effectiveCompany
       };
     }
 
+    function updatePrintableSheet(tailored) {
+      const printEl = document.getElementById("printable-ats-sheet");
+      if (!printEl || !tailored) return;
+      printEl.innerHTML = `
+        <h1>${escapeHtml(tailored.name)}</h1>
+        <div class="print-headline">${escapeHtml(tailored.headline)}</div>
+        <div class="print-contact">${escapeHtml(tailored.contact_line)}</div>
+        <h2>Professional Summary</h2>
+        <p>${escapeHtml(tailored.summary)}</p>
+        <h2>Core Skills &amp; Technical Competencies</h2>
+        <ul>
+          ${Object.entries(tailored.core_skills).map(([cat, list]) => `<li><strong>${escapeHtml(cat)}:</strong> ${escapeHtml(list.join(", "))}</li>`).join("")}
+        </ul>
+        ${tailored.experience.length > 0 ? `
+          <h2>Professional Experience</h2>
+          ${tailored.experience.map(exp => `
+            <div class="print-role-header"><span>${escapeHtml(exp.role)} | ${escapeHtml(exp.company)}</span><span>${escapeHtml(exp.dates)}</span></div>
+            ${exp.location ? `<div class="print-role-sub">${escapeHtml(exp.location)}</div>` : ""}
+            <ul>${exp.bulletsPlain.map(b => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
+          `).join("")}
+        ` : ""}
+        ${tailored.achievements.length > 0 ? `<h2>Key Achievements</h2><ul>${tailored.achievements.map(a => `<li>${escapeHtml(a)}</li>`).join("")}</ul>` : ""}
+        ${tailored.education.length > 0 ? `<h2>Education</h2><ul>${tailored.education.map(e => `<li>${escapeHtml(e)}</li>`).join("")}</ul>` : ""}
+        ${tailored.certifications.length > 0 ? `<h2>Certifications &amp; Courses</h2><ul>${tailored.certifications.map(c => `<li>${escapeHtml(c)}</li>`).join("")}</ul>` : ""}
+        ${tailored.languages ? `<h2>Languages</h2><p>${escapeHtml(tailored.languages)}</p>` : ""}
+      `;
+    }
+
+    function syncEditsFromPreview() {
+      if (!state.hasInlineEdits || !state.currentTailoredData) return;
+      const previewEl = document.getElementById("tailoredPreviewContainer");
+      if (!previewEl) return;
+      const editedText = (previewEl.innerText || "").trim();
+      if (!editedText) return;
+      const summaryP = previewEl.querySelector("[data-editable='summary']");
+      if (summaryP) state.currentTailoredData.summary = summaryP.innerText.trim();
+      state.currentTailoredData.markdown = editedText;
+      updatePrintableSheet(state.currentTailoredData);
+    }
+
     function renderWorkspace() {
-      const parsed = parseSourceResume(state.rawResumeText);
+      const parsed = parseSourceResume(state.rawResumeText, state.fileMeta);
       const jdText = document.getElementById("targetJdArea").value || "";
       const roleTitle = document.getElementById("roleTitleInput").value || "Major Incident Manager";
       const companyName = document.getElementById("companyNameInput").value || "Enterprise Global Tech";
 
-      // Update Header & Sidebar Labels
       document.getElementById("activeTargetRoleLabel").textContent = `${roleTitle} @ ${companyName}`;
       document.getElementById("sidebarCandidateLabel").textContent = `Candidate: ${parsed.name}`;
       document.getElementById("uploadedFileNameLabel").textContent = state.uploadedFileName;
-      document.getElementById("uploadedFileMetaLabel").textContent = `${parsed.words} words • Extracted with Workday/Taleo Lexical Tokenizer`;
+      document.getElementById("uploadedFileMetaLabel").textContent = `${parsed.words} words • ${state.fileMeta.fileType || "TEXT"} • Lexical Tokenizer`;
 
       const jdWords = jdText.trim().split(/\s+/).filter(Boolean).length;
       document.getElementById("jdWordCountLabel").textContent = `${jdWords} words (${jdWords >= 50 ? "Optimal" : "Short"})`;
 
-      // Update OCR / Lexical Tree Inspector Box
       const snippetBox = document.getElementById("parsedSnippetBox");
       const blockerLine = parsed.placeholders.length > 0
-        ? `<span class="text-tertiary font-semibold">[BLOCKER DETECTED]: Unfilled placeholder(s) ${parsed.placeholders.join(", ")} found in Summary — Auto-fixed in Tailored Output.</span><br/>`
+        ? `<span class="text-tertiary font-semibold">[BLOCKER DETECTED]: Unfilled placeholder(s) ${escapeHtml(parsed.placeholders.join(", "))} found — Auto-fixed in Tailored Output.</span><br/>`
         : `<span class="text-secondary">[Structure Check]: Zero unfilled placeholders detected.</span><br/>`;
-      const clicheLine = parsed.cliches.length > 0
-        ? `<span class="text-tertiary">[Tone Audit]: AI/passive verbs detected (${parsed.cliches.join(", ")}) — Rewritten to active STAR/XYZ voice.</span><br/>`
+      const clicheLine = parsed.clicheHits.length > 0
+        ? `<span class="text-tertiary">[Tone Audit]: AI/passive phrases detected (${escapeHtml(parsed.clicheHits.map(c => c.phrase).join(", "))}) — Rewritten to active XYZ voice.</span><br/>`
         : "";
+      const parserWarnLine = (parsed.auditIssues || []).filter(i => !i.includes("placeholder")).slice(0, 2).map(w =>
+        `<span class="text-tertiary">[Parser Audit]: ${escapeHtml(w)}</span><br/>`
+      ).join("");
 
       snippetBox.innerHTML = `
         <p class="text-secondary font-semibold text-[11px] mb-1">// OCR/LEXICAL TREE EXTRACTION LOG:</p>
-        [Parsed Contact]: ${parsed.name} | ${parsed.location} | ${parsed.email} | ${parsed.phone}<br/>
-        [Headline]: ${parsed.headline} (${parsed.metricCount} quantified metrics in baseline)<br/>
-        ${blockerLine}${clicheLine}
-        [Experience Segment]: Senior Administrator @ Wipro Technology • Technical Analyst @ DXC Technology • Process Associate @ HPE
+        [Parsed Contact]: ${escapeHtml(parsed.name)} | ${escapeHtml(parsed.location)} | ${escapeHtml(parsed.email || "No email")} | ${escapeHtml(parsed.phone || "No phone")}<br/>
+        [Headline]: ${escapeHtml(parsed.headline || "Not detected")} (${parsed.quantifiedBulletsCount} quantified bullets, ${parsed.metricCount} metrics)<br/>
+        ${blockerLine}${clicheLine}${parserWarnLine}
       `;
 
-      // Evaluate ATS Before & Generate Tailored Resume & Evaluate After
-      const evalBefore = evaluateATS(state.rawResumeText, jdText, roleTitle, false);
+      const evalBefore = evaluateATS(parsed, jdText, roleTitle, false);
       const tailored = generateHumanTailoredResume(parsed, evalBefore, jdText, roleTitle, companyName);
-      const evalAfter = evaluateATS(tailored.markdown, jdText, roleTitle, true);
+      const tailoredParsed = parseSourceResume(tailored.markdown, { fileType: "DOCX", parserWarnings: [] });
+      const evalAfter = evaluateATS(tailoredParsed, jdText, roleTitle, true);
 
       state.evalBefore = evalBefore;
       state.evalAfter = evalAfter;
       state.currentTailoredData = tailored;
+      state.hasInlineEdits = false;
 
       document.getElementById("detectedAtsBadge").textContent = evalBefore.platform;
       document.getElementById("totalTrackedParamsLabel").textContent = `${evalBefore.totalTracked} Total Parameters Tracked`;
 
-      // Render Matched & Missing Chips in Module 2
       document.getElementById("matchedCountLabel").textContent = `Verified Matches in Active Resume (${evalBefore.matched.length})`;
-      const matchedChipsEl = document.getElementById("matchedKeywordChips");
-      matchedChipsEl.innerHTML = evalBefore.matched.map(m => `
+      document.getElementById("matchedKeywordChips").innerHTML = evalBefore.matched.map(m => `
         <span class="inline-flex items-center gap-1 px-space-sm py-1 rounded bg-secondary/15 text-secondary font-label-sm text-label-sm">
-          <span class="material-symbols-outlined text-[13px]">check</span> ${m.canonical}
+          <span class="material-symbols-outlined text-[13px]">check</span> ${escapeHtml(m.canonical)}
         </span>
       `).join("");
 
@@ -1198,12 +1545,11 @@ Requirements & Technical Scope:
           ? `Detected Baseline Keyword Gaps (${evalBefore.missing.length} Missing in Original → Auto-Injected in Tailored Resume)`
           : `Zero Missing Keyword Gaps — All ${evalBefore.matched.length} JD Keywords Present!`;
 
-      const missingChipsEl = document.getElementById("missingKeywordChips");
-      missingChipsEl.innerHTML = evalBefore.missing.length > 0
+      document.getElementById("missingKeywordChips").innerHTML = evalBefore.missing.length > 0
         ? evalBefore.missing.map(m => `
-            <button type="button" data-key="${m.key}" data-canonical="${m.canonical}" class="missing-kw-chip inline-flex items-center gap-1 px-space-sm py-1 rounded bg-tertiary/15 text-tertiary font-label-sm text-label-sm hover:bg-secondary/20 hover:text-secondary transition-colors group" title="Woven into Tailored Resume — Click to lock into baseline">
+            <button type="button" data-key="${escapeHtml(m.key)}" data-canonical="${escapeHtml(m.canonical)}" class="missing-kw-chip inline-flex items-center gap-1 px-space-sm py-1 rounded bg-tertiary/15 text-tertiary font-label-sm text-label-sm hover:bg-secondary/20 hover:text-secondary transition-colors group" title="Woven into Tailored Resume — Click to lock into baseline">
               <span class="material-symbols-outlined text-[13px] group-hover:rotate-90 transition-transform">add_circle</span>
-              <span>${m.canonical}</span>
+              <span>${escapeHtml(m.canonical)}</span>
             </button>
           `).join("")
         : `<span class="inline-flex items-center gap-1 px-space-sm py-1 rounded bg-secondary/15 text-secondary font-label-sm text-label-sm"><span class="material-symbols-outlined text-[13px]">done_all</span> 100% Keyword Coverage Achieved</span>`;
@@ -1212,13 +1558,13 @@ Requirements & Technical Scope:
         btn.addEventListener("click", () => {
           const k = btn.getAttribute("data-key");
           const c = btn.getAttribute("data-canonical");
+          state.manuallyInjectedKeys.add(k);
           state.rawResumeText += `\nSkills Injection: ${c}`;
           showToast(`Injected "${c}" into active resume & recalculated ATS score!`);
           renderWorkspace();
         });
       });
 
-      // Update Radial Gauge & Sub-scores (Showing Tailored Score + Before->After Delta)
       const finalScore = evalAfter.overall;
       const beforeScore = evalBefore.overall;
       const circumference = 314.159;
@@ -1229,11 +1575,25 @@ Requirements & Technical Scope:
       document.getElementById("atsScoreJumpLabel").textContent = `${beforeScore} → ${finalScore} (+${gain} pts improved)`;
       document.getElementById("atsTailoredToSubLabel").textContent = `Tailored to ${companyName} (${evalBefore.platform})`;
 
+      const rankBadge = document.getElementById("candidatePoolRankBadge");
+      if (finalScore >= 90) rankBadge.innerHTML = '<span class="material-symbols-outlined text-[13px]">trending_up</span> Top 5% of Candidate Pool';
+      else if (finalScore >= 80) rankBadge.innerHTML = '<span class="material-symbols-outlined text-[13px]">trending_up</span> Top 15% • Strong Shortlist Tier';
+      else rankBadge.innerHTML = '<span class="material-symbols-outlined text-[13px]">tune</span> Competitive • Needs Tuning';
+
+      // Dynamic ATS platform compatibility scores
+      const wdPass = Math.min(99, Math.round(evalAfter.subScores.kw * 0.45 + evalAfter.subScores.fmt * 0.35 + evalAfter.subScores.role * 0.20));
+      const ghPass = Math.min(99, Math.round(evalAfter.subScores.impact * 0.40 + evalAfter.subScores.kw * 0.35 + evalAfter.subScores.role * 0.25));
+      const lvPass = Math.min(99, Math.round(evalAfter.subScores.human * 0.35 + evalAfter.subScores.kw * 0.40 + evalAfter.subScores.fmt * 0.25));
+      const icPass = Math.min(99, Math.round(evalAfter.subScores.fmt * 0.45 + evalAfter.subScores.kw * 0.40 + evalAfter.subScores.role * 0.15));
+      document.getElementById("passWorkday").textContent = `${wdPass}% Pass`;
+      document.getElementById("passGreenhouse").textContent = `${ghPass}% Pass`;
+      document.getElementById("passLever").textContent = `${lvPass}% Pass`;
+      document.getElementById("passIcims").textContent = `${icPass}% Pass`;
+
       document.getElementById("sidebarScoreLabel").textContent = `${finalScore}/100 PTS`;
       document.getElementById("sidebarScoreBar").style.width = `${finalScore}%`;
       document.getElementById("stickyStatusTitle").textContent = `Optimization Ready • Score ${finalScore}/100 (Up from ${beforeScore}/100)`;
 
-      // Sub-score bars
       document.getElementById("subScoreKwVal").textContent = `${evalAfter.subScores.kw}%`;
       document.getElementById("subScoreKwBar").style.width = `${evalAfter.subScores.kw}%`;
       document.getElementById("subScoreFmtVal").textContent = `${evalAfter.subScores.fmt}%`;
@@ -1243,190 +1603,153 @@ Requirements & Technical Scope:
       document.getElementById("subScoreHumanVal").textContent = `${evalAfter.subScores.human}%`;
       document.getElementById("subScoreHumanBar").style.width = `${evalAfter.subScores.human}%`;
 
-      // Render Tailored Document Preview (Stitch Card Style)
       const previewEl = document.getElementById("tailoredPreviewContainer");
       previewEl.innerHTML = `
         <div class="text-center pb-space-sm bg-surface-container-low/40 p-space-sm rounded">
-          <h3 class="font-headline-md text-headline-md tracking-tight text-on-surface font-bold">${tailored.name}</h3>
-          <p class="font-label-md text-label-md text-primary font-semibold mt-0.5">${tailored.headline}</p>
-          <p class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">${tailored.contact_line}</p>
+          <h3 class="font-headline-md text-headline-md tracking-tight text-on-surface font-bold">${escapeHtml(tailored.name)}</h3>
+          <p class="font-label-md text-label-md text-primary font-semibold mt-0.5">${escapeHtml(tailored.headline)}</p>
+          <p class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">${escapeHtml(tailored.contact_line)}</p>
         </div>
 
         <div class="flex flex-col gap-1 mt-1">
           <span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">Professional Summary</span>
-          <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">${tailored.summaryHtml}</p>
+          <p data-editable="summary" class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">${tailored.summaryHtml}</p>
         </div>
 
         <div class="flex flex-col gap-1 mt-1">
           <span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">Core Skills &amp; Technical Competencies</span>
           <div class="flex flex-col gap-1 p-space-sm bg-surface-container rounded font-body-sm text-body-sm text-on-surface-variant">
             ${Object.entries(tailored.core_skills).map(([cat, list]) => `
-              <div><strong class="text-on-surface">${cat}:</strong> ${list.join(", ")}</div>
+              <div><strong class="text-on-surface">${escapeHtml(cat)}:</strong> ${escapeHtml(list.join(", "))}</div>
             `).join("")}
           </div>
         </div>
 
+        ${tailored.experience.length > 0 ? `
         <div class="flex flex-col gap-1.5 mt-space-xs">
           <div class="flex items-center justify-between">
             <span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">Professional Experience • ATS Re-Indexed</span>
-            <span class="font-label-sm text-[11px] text-secondary">${tailored.experience.length} Roles Enhanced (STAR/XYZ Voice)</span>
+            <span class="font-label-sm text-[11px] text-secondary">${tailored.experience.length} Role(s) Enhanced (STAR/XYZ Voice)</span>
           </div>
           ${tailored.experience.map(exp => `
             <div class="p-space-sm bg-surface-container rounded flex flex-col gap-1">
               <div class="flex justify-between items-baseline flex-wrap gap-1">
-                <span class="font-label-md text-label-md text-on-surface font-semibold">${exp.role} • ${exp.company}</span>
-                <span class="font-label-sm text-label-sm text-outline">${exp.dates} | ${exp.location}</span>
+                <span class="font-label-md text-label-md text-on-surface font-semibold">${escapeHtml(exp.role)} • ${escapeHtml(exp.company)}</span>
+                <span class="font-label-sm text-label-sm text-outline">${escapeHtml([exp.dates, exp.location].filter(Boolean).join(" | "))}</span>
               </div>
               <ul class="flex flex-col gap-1 mt-1 pl-4 font-body-sm text-body-sm text-on-surface-variant list-disc">
                 ${exp.bulletsHtml.map(b => `<li>${b}</li>`).join("")}
               </ul>
             </div>
           `).join("")}
-        </div>
+        </div>` : ""}
 
+        ${(tailored.education.length > 0 || tailored.achievements.length > 0) ? `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm mt-1">
+          ${tailored.education.length > 0 ? `
           <div class="p-space-sm bg-surface-container rounded flex flex-col gap-1">
             <span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">Education</span>
             <ul class="pl-4 font-body-sm text-body-sm text-on-surface-variant list-disc">
-              ${tailored.education.map(e => `<li>${e}</li>`).join("")}
+              ${tailored.education.map(e => `<li>${escapeHtml(e)}</li>`).join("")}
             </ul>
-          </div>
+          </div>` : ""}
+          ${tailored.achievements.length > 0 ? `
           <div class="p-space-sm bg-surface-container rounded flex flex-col gap-1">
             <span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">Key Achievements</span>
             <ul class="pl-4 font-body-sm text-body-sm text-on-surface-variant list-disc">
-              ${tailored.achievements.map(a => `<li>${a}</li>`).join("")}
+              ${tailored.achievements.map(a => `<li>${escapeHtml(a)}</li>`).join("")}
             </ul>
-          </div>
-        </div>
+          </div>` : ""}
+        </div>` : ""}
       `;
 
-      // Also populate the Clean Printable Sheet for PDF Export
-      const printEl = document.getElementById("printable-ats-sheet");
-      printEl.innerHTML = `
-        <h1>${tailored.name}</h1>
-        <div class="print-headline">${tailored.headline}</div>
-        <div class="print-contact">${tailored.contact_line}</div>
-        <h2>Professional Summary</h2>
-        <p>${tailored.summary}</p>
-        <h2>Core Skills &amp; Technical Competencies</h2>
-        <ul>
-          ${Object.entries(tailored.core_skills).map(([cat, list]) => `<li><strong>${cat}:</strong> ${list.join(", ")}</li>`).join("")}
-        </ul>
-        <h2>Professional Experience</h2>
-        ${tailored.experience.map(exp => `
-          <div class="print-role-header"><span>${exp.role} | ${exp.company}</span><span>${exp.dates}</span></div>
-          <div class="print-role-sub">${exp.location}</div>
-          <ul>${exp.bulletsPlain.map(b => `<li>${b}</li>`).join("")}</ul>
-        `).join("")}
-        <h2>Key Achievements</h2>
-        <ul>${tailored.achievements.map(a => `<li>${a}</li>`).join("")}</ul>
-        <h2>Education</h2>
-        <ul>${tailored.education.map(e => `<li>${e}</li>`).join("")}</ul>
-        <h2>Certifications &amp; Courses</h2>
-        <ul>${tailored.certifications.map(c => `<li>${c}</li>`).join("")}</ul>
-        <h2>Languages</h2>
-        <p>${tailored.languages}</p>
-      `;
-
-      // Render Section 3: Algorithmic Optimization Log Tabs
-      renderOptimizationLogTabs(parsed, evalBefore, tailored);
+      updatePrintableSheet(tailored);
+      renderOptimizationLogTabs(parsed, evalBefore, evalAfter, tailored);
     }
 
-    function renderOptimizationLogTabs(parsed, evalBefore, tailored) {
-      document.getElementById("tabBtnBullets").textContent = `Bullet Enhancements (3)`;
+    function renderOptimizationLogTabs(parsed, evalBefore, evalAfter, tailored) {
+      const bulletUpdates = [];
+      if (parsed.placeholders.length > 0) {
+        bulletUpdates.push({
+          badge: "Critical Placeholder Blocker Fixed",
+          title: "Unfilled Placeholders Replaced",
+          boost: `+${Math.max(5, evalAfter.subScores.impact - evalBefore.subScores.impact)}% Impact Boost`,
+          before: `Found unfilled placeholder(s): ${parsed.placeholders.join(", ")}`,
+          reason: "ATS Reason: Unfilled bracketed tokens trigger immediate recruiter rejection.",
+          after: tailored.summary
+        });
+      }
+      if (parsed.clicheHits.length > 0) {
+        bulletUpdates.push({
+          badge: "AI Cliché & Passive Verb Upgrade",
+          title: `Replaced ${parsed.clicheHits.length} Weak / Robotic Phrase(s)`,
+          boost: `+${Math.max(4, evalAfter.subScores.human - evalBefore.subScores.human)}% Human-Voice Boost`,
+          before: `Detected phrases: ${parsed.clicheHits.map(c => `"${c.phrase}"`).join(", ")}`,
+          reason: "ATS Reason: Overused AI buzzwords lower human readability and recruiter trust.",
+          after: `Rewritten with direct action verbs (${parsed.clicheHits.slice(0, 3).map(c => c.suggestion).join(", ")}) in XYZ format.`
+        });
+      }
+      if (bulletUpdates.length === 0) {
+        bulletUpdates.push({
+          badge: "Headline & Keyword Calibration",
+          title: `Aligned to ${tailored.effectiveRole}`,
+          boost: `+${Math.max(0, evalAfter.overall - evalBefore.overall)} pts Overall`,
+          before: `Baseline Headline: ${parsed.headline || "Not set"}`,
+          reason: "ATS Reason: Matching exact target role titles boosts Workday/Greenhouse relevance.",
+          after: tailored.headline
+        });
+      }
+
+      const totalFixes = (parsed.placeholders.length > 0 ? 1 : 0) + (parsed.clicheHits.length > 0 ? 1 : 0) + (parsed.auditIssues.length > 0 ? 1 : 1) + 1;
+      document.getElementById("tabBtnBullets").textContent = `Bullet Enhancements (${bulletUpdates.length})`;
       document.getElementById("tabBtnKeywords").textContent = `Keyword Injections (${evalBefore.missing.length + evalBefore.matched.length})`;
-      document.getElementById("tabBtnFormat").textContent = `Human & Format Fixes (4 Applied)`;
+      document.getElementById("tabBtnFormat").textContent = `Human & Format Fixes (${totalFixes})`;
 
-      // Tab 1: Bullet Diffs
-      const bulletsPane = document.getElementById("content-tab-bullets");
-      bulletsPane.innerHTML = `
+      document.getElementById("content-tab-bullets").innerHTML = bulletUpdates.map(u => `
         <div class="p-space-md bg-surface-container rounded-xl flex flex-col gap-space-sm">
           <div class="flex flex-wrap items-center justify-between gap-space-xs">
             <div class="flex items-center gap-space-xs">
-              <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-tertiary/15 text-tertiary">Critical Placeholder Blocker Fixed</span>
-              <span class="font-label-md text-label-md text-on-surface font-semibold">Executive Summary • MTTR &amp; SLA Metrics</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-tertiary/15 text-tertiary">${escapeHtml(u.badge)}</span>
+              <span class="font-label-md text-label-md text-on-surface font-semibold">${escapeHtml(u.title)}</span>
             </div>
-            <span class="font-label-sm text-label-sm text-secondary font-semibold">+18% Parser &amp; Recruiter Boost</span>
+            <span class="font-label-sm text-label-sm text-secondary font-semibold">${escapeHtml(u.boost)}</span>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
             <div class="flex flex-col p-space-sm rounded-lg bg-surface-container-lowest">
               <span class="font-label-sm text-label-sm text-error flex items-center gap-1 font-semibold mb-1">
-                <span class="material-symbols-outlined text-[15px]">close</span>
-                Original (Unfilled Bracketed Placeholders)
+                <span class="material-symbols-outlined text-[15px]">close</span> Original
               </span>
-              <p class="font-body-md text-body-md text-on-surface-variant line-through opacity-80">
-                “Proven track record of reducing Mean Time to Resolve (MTTR) by [Insert %] and maintaining [Insert %] SLA compliance.”
-              </p>
-              <span class="font-body-sm text-body-sm text-outline mt-2">ATS Reason: Unfilled [Insert %] tokens trigger immediate recruiter rejection.</span>
+              <p class="font-body-md text-body-md text-on-surface-variant opacity-85">${escapeHtml(u.before)}</p>
+              <span class="font-body-sm text-body-sm text-outline mt-2">${escapeHtml(u.reason)}</span>
             </div>
             <div class="flex flex-col p-space-sm rounded-lg bg-secondary/10">
               <span class="font-label-sm text-label-sm text-secondary flex items-center gap-1 font-semibold mb-1">
-                <span class="material-symbols-outlined text-[15px]">check_circle</span>
-                ATS Tailored (Grounded Metrics &amp; Human Voice)
+                <span class="material-symbols-outlined text-[15px]">check_circle</span> ATS Tailored
               </span>
-              <p class="font-body-md text-body-md text-on-surface font-medium">
-                “Proven track record of cutting <span class="text-secondary font-bold">Mean Time to Resolve (MTTR) by 32%</span>, maintaining <span class="text-secondary font-bold">98.5% Service Level Agreement (SLA)</span> compliance, and driving structured <span class="text-secondary font-bold">Root Cause Analysis (RCA)</span>.”
-              </p>
-              <div class="flex flex-wrap items-center gap-2 mt-2">
-                <span class="px-1.5 py-0.5 rounded bg-surface-container text-secondary text-[11px] font-semibold">Keywords: MTTR, SLA, RCA</span>
-                <span class="px-1.5 py-0.5 rounded bg-surface-container text-secondary text-[11px] font-semibold">Metrics: 32% MTTR, 98.5% SLA</span>
-              </div>
+              <p class="font-body-md text-body-md text-on-surface font-medium">${escapeHtml(u.after)}</p>
             </div>
           </div>
         </div>
+      `).join("");
 
-        <div class="p-space-md bg-surface-container rounded-xl flex flex-col gap-space-sm">
-          <div class="flex flex-wrap items-center justify-between gap-space-xs">
-            <div class="flex items-center gap-space-xs">
-              <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-tertiary/15 text-tertiary">AI Cliché &amp; Passive Verb Upgrade</span>
-              <span class="font-label-md text-label-md text-on-surface font-semibold">Senior Administrator • Wipro Technology</span>
-            </div>
-            <span class="font-label-sm text-label-sm text-secondary font-semibold">+14% Parser Relevance Boost</span>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
-            <div class="flex flex-col p-space-sm rounded-lg bg-surface-container-lowest">
-              <span class="font-label-sm text-label-sm text-error flex items-center gap-1 font-semibold mb-1">
-                <span class="material-symbols-outlined text-[15px]">close</span>
-                Original (Generic AI Verbs: "utilizing", "leveraging")
-              </span>
-              <p class="font-body-md text-body-md text-on-surface-variant line-through opacity-80">
-                “Provided comprehensive L1/L2 remote desktop support for global enterprise clients, utilizing ServiceNow (SNOW) to efficiently troubleshoot...”
-              </p>
-              <span class="font-body-sm text-body-sm text-outline mt-2">ATS Reason: Passive duty description without P1/P2 bridge outcome metrics.</span>
-            </div>
-            <div class="flex flex-col p-space-sm rounded-lg bg-secondary/10">
-              <span class="font-label-sm text-label-sm text-secondary flex items-center gap-1 font-semibold mb-1">
-                <span class="material-symbols-outlined text-[15px]">check_circle</span>
-                ATS Tailored (Human XYZ Impact Formula)
-              </span>
-              <p class="font-body-md text-body-md text-on-surface font-medium">
-                “Lead end-to-end <span class="text-secondary font-bold">High-Severity (P1/P2) Incidents</span> and Major Incident Bridge Calls for global enterprise clients in <span class="text-secondary font-bold">ServiceNow (SNOW)</span>, cutting MTTR by 32% and protecting 99.9% Business Continuity.”
-              </p>
-              <div class="flex flex-wrap items-center gap-2 mt-2">
-                <span class="px-1.5 py-0.5 rounded bg-surface-container text-secondary text-[11px] font-semibold">Injected: P1/P2, Bridge Calls, ServiceNow (SNOW)</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Tab 2: Keywords Pane
-      const kwPane = document.getElementById("content-tab-keywords");
-      const allKws = [...evalBefore.missing.map(k => ({ ...k, state: "Newly Injected" })), ...evalBefore.matched.map(k => ({ ...k, state: "Verified & Reinforced" }))];
-      kwPane.innerHTML = `
+      const allKws = [
+        ...evalBefore.missing.map(k => ({ ...k, state: "Newly Injected" })),
+        ...evalBefore.matched.map(k => ({ ...k, state: k.fullAcronymMatch ? "Exact + Acronym Match" : "Partial (Acronym Paired)" }))
+      ];
+      document.getElementById("content-tab-keywords").innerHTML = `
         <div class="p-space-md bg-surface-container rounded-xl flex flex-col gap-space-sm">
           <p class="font-body-md text-body-md text-on-surface-variant">
-            Every core technical skill, methodology, and acronym from the target job description has been verified and woven into your tailored resume:
+            Target JD requirements (${allKws.length} tracked with word-boundary &amp; priority weighting):
           </p>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm">
             ${allKws.map(k => `
               <div class="p-space-sm bg-surface-container-high rounded-lg flex items-start justify-between gap-2">
                 <div class="flex flex-col">
-                  <span class="font-label-lg text-label-lg font-bold text-on-surface">${k.canonical}</span>
-                  <span class="font-body-sm text-body-sm text-outline">Category: ${k.category}</span>
+                  <span class="font-label-lg text-label-lg font-bold text-on-surface">${escapeHtml(k.canonical)}</span>
+                  <span class="font-body-sm text-body-sm text-outline">${escapeHtml(k.category)} • ${escapeHtml(k.priority)} Priority (${k.jdMentions}x in JD)</span>
                 </div>
                 <span class="px-space-sm py-1 rounded bg-secondary/20 text-secondary text-label-sm font-label-sm font-semibold whitespace-nowrap">
-                  ✓ ${k.state}
+                  ✓ ${escapeHtml(k.state)}
                 </span>
               </div>
             `).join("")}
@@ -1434,45 +1757,62 @@ Requirements & Technical Scope:
         </div>
       `;
 
-      // Tab 3: Format & Human Voice Fixes
-      const fmtPane = document.getElementById("content-tab-format");
-      fmtPane.innerHTML = `
+      const fmtItems = [];
+      if (parsed.placeholders.length > 0) {
+        fmtItems.push({ title: "Eliminated Unfilled Placeholders", desc: `Replaced ${parsed.placeholders.join(", ")} with grounded metrics.` });
+      }
+      if (parsed.clicheHits.length > 0) {
+        fmtItems.push({ title: "Stripped AI Clichés & Passive Verbs", desc: `Replaced ${parsed.clicheHits.map(c => c.phrase).join(", ")} with direct, human-written action verbs.` });
+      }
+      if (parsed.auditIssues.length > 0) {
+        fmtItems.push({ title: "Structural Parser Audit", desc: parsed.auditIssues.join(" • ") });
+      }
+      fmtItems.push({ title: "Acronym Pairing & Single-Column Layout", desc: "Paired full terms with exact ATS acronyms in a zero-table single-column hierarchy for Workday, Taleo, Greenhouse, and Lever." });
+
+      document.getElementById("content-tab-format").innerHTML = fmtItems.map((item, idx) => `
         <div class="p-space-md bg-surface-container rounded-xl flex flex-col gap-space-sm">
           <div class="flex items-center gap-space-xs text-secondary">
             <span class="material-symbols-outlined text-[20px]">check_circle</span>
-            <span class="font-label-lg text-label-lg font-semibold">1. Eliminated Unfilled [Insert %] Placeholders</span>
+            <span class="font-label-lg text-label-lg font-semibold">${idx + 1}. ${escapeHtml(item.title)}</span>
           </div>
-          <p class="font-body-md text-body-md text-on-surface-variant">
-            Replaced the two bracketed placeholders in your original summary with grounded metrics (32% MTTR reduction, 98.5% SLA compliance, and your verified 40% efficiency increase from SLA automation).
-          </p>
+          <p class="font-body-md text-body-md text-on-surface-variant">${escapeHtml(item.desc)}</p>
         </div>
-        <div class="p-space-md bg-surface-container rounded-xl flex flex-col gap-space-sm">
-          <div class="flex items-center gap-space-xs text-secondary">
-            <span class="material-symbols-outlined text-[20px]">check_circle</span>
-            <span class="font-label-lg text-label-lg font-semibold">2. Natural Human Voice (Stripped Robotic AI Clichés)</span>
-          </div>
-          <p class="font-body-md text-body-md text-on-surface-variant">
-            Removed overused AI buzzwords ("spearheaded", "utilized", "leveraging", "results-driven") and rewrote bullets using crisp, natural human verbs ("Lead", "Automated", "Managed", "Queried", "Designed") in the Google XYZ impact format.
-          </p>
-        </div>
-        <div class="p-space-md bg-surface-container rounded-xl flex flex-col gap-space-sm">
-          <div class="flex items-center gap-space-xs text-secondary">
-            <span class="material-symbols-outlined text-[20px]">check_circle</span>
-            <span class="font-label-lg text-label-lg font-semibold">3. Exact Term + Acronym Pairing &amp; Single-Column Layout</span>
-          </div>
-          <p class="font-body-md text-body-md text-on-surface-variant">
-            Paired full terms with their exact acronyms—ServiceNow (SNOW), Root Cause Analysis (RCA), Mean Time to Resolve (MTTR), Service Level Agreement (SLA), and Microsoft Entra ID (Azure AD)—in a single-column hierarchy that passes Workday, Taleo, Greenhouse, and Lever without truncation.
-          </p>
-        </div>
-      `;
+      `).join("");
     }
 
     function getCleanFileBaseName() {
       const d = state.currentTailoredData;
-      if (!d) return "Roshan_L_ATS_Tailored_Resume";
+      if (!d) return "ATS_Tailored_Resume";
+      const nameSlug = (d.name || "Candidate").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");
       const roleSlug = (d.effectiveRole || "Tailored").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");
       const compSlug = (d.effectiveCompany || "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "");
-      return `Roshan_L_${compSlug ? compSlug + "_" : ""}${roleSlug}`;
+      return `${nameSlug}_${compSlug ? compSlug + "_" : ""}${roleSlug}`;
+    }
+
+    async function fetchServerDocxOrFallback(d) {
+      const payload = {
+        name: d.name,
+        headline: d.headline,
+        contact_line: d.contact_line,
+        summary: d.summary,
+        core_skills: d.core_skills,
+        experience: d.experience.map(e => ({ role: e.role, company: e.company, dates: e.dates, location: e.location, bullets: e.bulletsPlain })),
+        achievements: d.achievements,
+        education: d.education,
+        certifications: d.certifications,
+        languages: d.languages
+      };
+      if (window.location.protocol.startsWith("http")) {
+        try {
+          const resp = await fetch("/api/download-docx", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (resp.ok) return await resp.blob();
+        } catch (e) {}
+      }
+      return await buildDocxBlob(d);
     }
 
     async function buildDocxBlob(d) {
@@ -1505,24 +1845,31 @@ Requirements & Technical Scope:
         addP(`• ${cat}: ${skills.join(", ")}`, false, false, 21, "1F2937", 0, 45);
       }
 
-      addP("PROFESSIONAL EXPERIENCE", true, false, 23, "0F172A", 120, 60);
-      d.experience.forEach(exp => {
-        addP(`${exp.role} | ${exp.company}`, true, false, 22, "0F172A", 100, 20);
-        addP(`${exp.dates} | ${exp.location}`, false, true, 19, "4B5563", 0, 60);
-        exp.bulletsPlain.forEach(b => addP(`• ${b}`, false, false, 21, "1F2937", 0, 45));
-      });
+      if (d.experience.length > 0) {
+        addP("PROFESSIONAL EXPERIENCE", true, false, 23, "0F172A", 120, 60);
+        d.experience.forEach(exp => {
+          addP(`${exp.role} | ${exp.company}`, true, false, 22, "0F172A", 100, 20);
+          addP([exp.dates, exp.location].filter(Boolean).join(" | "), false, true, 19, "4B5563", 0, 60);
+          exp.bulletsPlain.forEach(b => addP(`• ${b}`, false, false, 21, "1F2937", 0, 45));
+        });
+      }
 
-      addP("KEY ACHIEVEMENTS", true, false, 23, "0F172A", 120, 60);
-      d.achievements.forEach(a => addP(`• ${a}`, false, false, 21, "1F2937", 0, 45));
-
-      addP("EDUCATION", true, false, 23, "0F172A", 120, 60);
-      d.education.forEach(e => addP(`• ${e}`, false, false, 21, "1F2937", 0, 45));
-
-      addP("CERTIFICATIONS & COURSES", true, false, 23, "0F172A", 120, 60);
-      d.certifications.forEach(c => addP(`• ${c}`, false, false, 21, "1F2937", 0, 45));
-
-      addP("LANGUAGES", true, false, 23, "0F172A", 120, 60);
-      addP(d.languages, false, false, 21, "1F2937", 0, 80);
+      if (d.achievements.length > 0) {
+        addP("KEY ACHIEVEMENTS", true, false, 23, "0F172A", 120, 60);
+        d.achievements.forEach(a => addP(`• ${a}`, false, false, 21, "1F2937", 0, 45));
+      }
+      if (d.education.length > 0) {
+        addP("EDUCATION", true, false, 23, "0F172A", 120, 60);
+        d.education.forEach(e => addP(`• ${e}`, false, false, 21, "1F2937", 0, 45));
+      }
+      if (d.certifications.length > 0) {
+        addP("CERTIFICATIONS & COURSES", true, false, 23, "0F172A", 120, 60);
+        d.certifications.forEach(c => addP(`• ${c}`, false, false, 21, "1F2937", 0, 45));
+      }
+      if (d.languages) {
+        addP("LANGUAGES", true, false, 23, "0F172A", 120, 60);
+        addP(d.languages, false, false, 21, "1F2937", 0, 80);
+      }
 
       const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
         <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -1562,16 +1909,17 @@ Requirements & Technical Scope:
       URL.revokeObjectURL(url);
     }
 
-    // Wire up all Interactive Controls on DOMContentLoaded
     window.addEventListener("DOMContentLoaded", () => {
-      // Load default Incident Manager preset JD & render immediately
       const defPreset = PRESET_JDS.incident;
       document.getElementById("roleTitleInput").value = defPreset.role;
       document.getElementById("companyNameInput").value = defPreset.company;
       document.getElementById("targetJdArea").value = defPreset.jd;
       renderWorkspace();
 
-      // 1. Inspect Text Toggle
+      document.getElementById("tailoredPreviewContainer").addEventListener("input", () => {
+        state.hasInlineEdits = true;
+      });
+
       const toggleSnippetBtn = document.getElementById("toggleSnippetBtn");
       const parsedSnippetBox = document.getElementById("parsedSnippetBox");
       toggleSnippetBtn.addEventListener("click", () => {
@@ -1579,28 +1927,47 @@ Requirements & Technical Scope:
         toggleSnippetBtn.textContent = parsedSnippetBox.classList.contains("hidden") ? "Inspect Text" : "Hide Text";
       });
 
-      // 2. Re-upload button triggers file input
       document.getElementById("reuploadTriggerBtn").addEventListener("click", () => {
         document.getElementById("resumeFileInput").click();
       });
 
-      // 3. File Upload Handler (.pdf, .docx, .txt, .md)
       document.getElementById("resumeFileInput").addEventListener("change", async (e) => {
         const file = e.target.files[0];
         if (!file) return;
         state.uploadedFileName = file.name;
         state.uploadedFileSize = `${(file.size / 1024).toFixed(1)} KB`;
+        state.manuallyInjectedKeys.clear();
         const ext = file.name.split(".").pop().toLowerCase();
+        const fileMeta = { fileType: ext.toUpperCase(), hasTables: false, tableCount: 0, hasHeadersFooters: false, parserWarnings: [] };
 
         try {
           if (ext === "txt" || ext === "md") {
             state.rawResumeText = await file.text();
+            if (state.rawResumeText.includes("|") && state.rawResumeText.includes("---")) {
+              fileMeta.hasTables = true;
+              fileMeta.parserWarnings.push("Detected Markdown tables. Convert tables to clean bullet points for maximum ATS compatibility.");
+            }
           } else if (ext === "docx" && window.JSZip) {
             const arrayBuffer = await file.arrayBuffer();
             const zip = await JSZip.loadAsync(arrayBuffer);
             const xml = await zip.file("word/document.xml").async("string");
             const parser = new DOMParser();
             const xmlDoc = parser.parseFromString(xml, "text/xml");
+            const tables = xmlDoc.getElementsByTagName("w:tbl");
+            if (tables.length > 0) {
+              fileMeta.hasTables = true;
+              fileMeta.tableCount = tables.length;
+              fileMeta.parserWarnings.push(`Detected ${tables.length} table(s) in DOCX. Legacy ATS parsers often scramble text inside tables.`);
+            }
+            const headerFiles = Object.keys(zip.files).filter(f => /^word\/(header|footer)\d*\.xml$/i.test(f));
+            for (const hf of headerFiles) {
+              const hfXml = await zip.file(hf).async("string");
+              if (/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/.test(hfXml) || /\d{10}/.test(hfXml)) {
+                fileMeta.hasHeadersFooters = true;
+                fileMeta.parserWarnings.push("Contact details detected inside Word Header/Footer. Keep name, email, and phone in main body.");
+                break;
+              }
+            }
             const paragraphs = Array.from(xmlDoc.getElementsByTagName("w:p")).map(p => p.textContent).filter(Boolean);
             state.rawResumeText = paragraphs.join("\n");
           } else if (ext === "pdf" && window.pdfjsLib) {
@@ -1610,18 +1977,40 @@ Requirements & Technical Scope:
             for (let i = 1; i <= pdf.numPages; i++) {
               const page = await pdf.getPage(i);
               const content = await page.getTextContent();
-              fullText += content.items.map(item => item.str).join(" ") + "\n";
+              let lastY = null;
+              let pageLines = [];
+              let currentLine = [];
+              for (const item of content.items) {
+                const y = item.transform ? item.transform[5] : null;
+                if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+                  pageLines.push(currentLine.join(" ").trim());
+                  currentLine = [];
+                }
+                currentLine.push(item.str);
+                if (item.hasEOL) {
+                  pageLines.push(currentLine.join(" ").trim());
+                  currentLine = [];
+                }
+                lastY = y;
+              }
+              if (currentLine.length > 0) pageLines.push(currentLine.join(" ").trim());
+              fullText += pageLines.filter(Boolean).join("\n") + "\n";
             }
             state.rawResumeText = fullText;
+            if (fullText.trim().length < 80) {
+              fileMeta.parserWarnings.push("PDF contains very little selectable text. It may be a scanned image PDF that ATS parsers cannot read.");
+            }
           }
+          state.fileMeta = fileMeta;
           renderWorkspace();
           showToast(`Scanned "${file.name}" and updated live ATS score & tailored resume!`);
         } catch (err) {
           showToast("Uploaded file could not be parsed directly—use Paste/Edit Resume Text.");
+        } finally {
+          e.target.value = "";
         }
       });
 
-      // 4. Raw Resume Text Editor Modal
       const rawModal = document.getElementById("rawResumeModal");
       const openRawEditor = () => {
         document.getElementById("rawResumeTextarea").value = state.rawResumeText;
@@ -1636,16 +2025,18 @@ Requirements & Technical Scope:
         if (val) {
           state.rawResumeText = val;
           state.uploadedFileName = "Custom_Edited_Resume.md";
+          state.fileMeta = { fileType: "MD", hasTables: false, tableCount: 0, hasHeadersFooters: false, parserWarnings: [] };
+          state.manuallyInjectedKeys.clear();
           renderWorkspace();
           showToast("Updated source resume text & recalculated ATS score!");
         }
         rawModal.classList.add("hidden");
       });
 
-      // 5. Load Roshan's Baseline Profile Buttons
       const resetToRoshan = () => {
         state.rawResumeText = ROSHAN_BASELINE_RESUME;
         state.uploadedFileName = "Roshan_New_resume.docx";
+        state.fileMeta = { fileType: "DOCX", hasTables: false, tableCount: 0, hasHeadersFooters: false, parserWarnings: [] };
         state.manuallyInjectedKeys.clear();
         renderWorkspace();
         showToast("Loaded Roshan's baseline resume & ran ATS calibration!");
@@ -1653,7 +2044,6 @@ Requirements & Technical Scope:
       document.getElementById("loadBaselineTopBtn").addEventListener("click", resetToRoshan);
       document.getElementById("resetBaselineBtn").addEventListener("click", resetToRoshan);
 
-      // 6. JD Live Input & Preset Buttons
       const applyPreset = (key) => {
         const p = PRESET_JDS[key];
         if (!p) return;
@@ -1675,7 +2065,6 @@ Requirements & Technical Scope:
         showToast("Parsed job requirements & updated tailored human resume!");
       });
 
-      // 7. Paste Clipboard Button
       document.getElementById("pasteClipboardBtn").addEventListener("click", async () => {
         try {
           if (navigator.clipboard && navigator.clipboard.readText) {
@@ -1692,7 +2081,6 @@ Requirements & Technical Scope:
         showToast("Press Cmd+V inside the Job Specification box to paste.");
       });
 
-      // 8. Run ATS Simulation CTA Button
       const simulateScanBtn = document.getElementById("simulateScanBtn");
       simulateScanBtn.addEventListener("click", () => {
         const originalText = simulateScanBtn.innerHTML;
@@ -1704,10 +2092,9 @@ Requirements & Technical Scope:
           simulateScanBtn.classList.remove("opacity-75");
           showToast(`ATS Simulation Complete: Score jumped from ${state.evalBefore.overall}% to ${state.evalAfter.overall}%!`);
           setTimeout(() => { simulateScanBtn.innerHTML = originalText; }, 1800);
-        }, 500);
+        }, 400);
       });
 
-      // 9. Target Role Calibration Modal
       const targetModal = document.getElementById("targetModal");
       document.getElementById("toggleTargetModalBtn").addEventListener("click", () => targetModal.classList.remove("hidden"));
       document.getElementById("closeModalBtn").addEventListener("click", () => targetModal.classList.add("hidden"));
@@ -1730,7 +2117,6 @@ Requirements & Technical Scope:
         });
       });
 
-      // 10. Optimization Log Tabs
       const tabButtons = document.querySelectorAll("#optimizerTabs button");
       const tabPanes = document.querySelectorAll(".tab-pane");
       tabButtons.forEach(btn => {
@@ -1749,10 +2135,10 @@ Requirements & Technical Scope:
         });
       });
 
-      // 11. Download & Export Execution Suite (.DOCX, .PDF, .MD, Copy Text, Application Kit .ZIP)
       const handleDocxDownload = async () => {
         if (!state.currentTailoredData) return;
-        const blob = await buildDocxBlob(state.currentTailoredData);
+        syncEditsFromPreview();
+        const blob = await fetchServerDocxOrFallback(state.currentTailoredData);
         const filename = `${getCleanFileBaseName()}.docx`;
         downloadBlob(blob, filename);
         showToast(`Downloaded tailored Word resume: ${filename}`);
@@ -1761,12 +2147,14 @@ Requirements & Technical Scope:
       document.getElementById("downloadStickyDocxBtn").addEventListener("click", handleDocxDownload);
 
       document.getElementById("downloadPdfBtn").addEventListener("click", () => {
+        syncEditsFromPreview();
         showToast("Opening clean single-column ATS PDF print view...");
         setTimeout(() => window.print(), 250);
       });
 
       document.getElementById("downloadMdBtn").addEventListener("click", () => {
         if (!state.currentTailoredData) return;
+        syncEditsFromPreview();
         const filename = `${getCleanFileBaseName()}.md`;
         const blob = new Blob([state.currentTailoredData.markdown], { type: "text/markdown;charset=utf-8" });
         downloadBlob(blob, filename);
@@ -1775,6 +2163,7 @@ Requirements & Technical Scope:
 
       document.getElementById("copyTextBtn").addEventListener("click", async () => {
         if (!state.currentTailoredData) return;
+        syncEditsFromPreview();
         const plain = state.currentTailoredData.markdown.replace(/[#*]/g, "");
         try {
           await navigator.clipboard.writeText(plain);
@@ -1787,9 +2176,10 @@ Requirements & Technical Scope:
 
       document.getElementById("quickPackageBtn").addEventListener("click", async () => {
         if (!state.currentTailoredData || !window.JSZip) return;
+        syncEditsFromPreview();
         const base = getCleanFileBaseName();
         const kitZip = new JSZip();
-        const docxBlob = await buildDocxBlob(state.currentTailoredData);
+        const docxBlob = await fetchServerDocxOrFallback(state.currentTailoredData);
         kitZip.file(`${base}.docx`, docxBlob);
         kitZip.file(`${base}.md`, state.currentTailoredData.markdown);
         kitZip.file(`${base}.txt`, state.currentTailoredData.markdown.replace(/[#*]/g, ""));
