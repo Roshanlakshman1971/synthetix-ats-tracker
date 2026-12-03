@@ -425,6 +425,97 @@ Return ONLY valid JSON with this exact structure:
     return _deterministic_human_ats_rewrite(parsed_resume, ats_eval, jd_text, target_role_title, company_name)
 
 
+def _clean_human_text(text: str) -> str:
+    """
+    Replaces unfilled placeholders with a clear user marker (never inventing numbers)
+    and strips robotic AI clichés in favor of direct human verbs.
+    """
+    cleaned = PLACEHOLDER_REGEX.sub("[Add verified metric]", text)
+    for bad, good in AI_CLICHES_AND_WEAK_PHRASES.items():
+        if not good:
+            cleaned = re.sub(r"\b" + re.escape(bad) + r"\b\s*", "", cleaned, flags=re.IGNORECASE)
+            continue
+        replacement = good.split("/")[0].strip()
+
+        def _match_case(m: re.Match) -> str:
+            matched = m.group(0)
+            if matched and matched[0].isupper():
+                return replacement[0].upper() + replacement[1:]
+            return replacement.lower()
+
+        cleaned = re.sub(r"\b" + re.escape(bad) + r"\b", _match_case, cleaned, flags=re.IGNORECASE)
+    return re.sub(r"\s{2,}", " ", cleaned).strip()
+
+
+def _has_quantified_metric(text: str) -> bool:
+    return bool(
+        re.search(
+            r"(\b\d+(?:\.\d+)?%|\b\d+\+?\s*(?:years?|yrs?|months?|wks?|weeks?|days?|hrs?|hours?|mins?|minutes?|clients?|users?|customers?|tickets?|incidents?|team|members?|engineers?|projects?|SLAs?|P1|P2|x)\b|(?:₹|\$|€|£|USD|INR)\s*\d+)",
+            text,
+            re.IGNORECASE,
+        )
+    )
+
+
+def _rewrite_bullet_human_xyz(bullet_text: str) -> str:
+    """
+    Preserves original career facts and XYZ structure while cleaning AI clichés.
+    Never invents numbers: if a bullet lacks a metric, appends a clear marker for the user.
+    """
+    clean = re.sub(r"^[-*•\s]+", "", bullet_text).strip()
+    clean = _clean_human_text(clean)
+    if clean and "[Add verified metric]" not in clean and not _has_quantified_metric(clean):
+        clean = f"{clean} [Add metric: e.g., % improvement, time saved, or volume]"
+    return clean
+
+
+def _parse_skills_section(raw_skills: str, ats_eval: Dict[str, Any]) -> Dict[str, List[str]]:
+    """
+    Builds core_skills from whatever the parser extracted in the candidate's Skills section,
+    and appends any matched/missing JD keywords not already listed.
+    """
+    skills_by_cat: Dict[str, List[str]] = {}
+    if raw_skills.strip():
+        for line in raw_skills.splitlines():
+            clean = re.sub(r"^[-*•\s]+", "", line).strip()
+            if not clean:
+                continue
+            if ":" in clean and clean.index(":") < 40:
+                cat, items_str = clean.split(":", 1)
+                cat_name = cat.strip()
+                items = [i.strip().rstrip(".") for i in re.split(r"[,|;]", items_str) if i.strip()]
+                if items:
+                    skills_by_cat.setdefault(cat_name, [])
+                    for item in items:
+                        if item not in skills_by_cat[cat_name]:
+                            skills_by_cat[cat_name].append(item)
+            else:
+                items = [i.strip().rstrip(".") for i in re.split(r"[,|;]", clean) if i.strip()]
+                if items:
+                    skills_by_cat.setdefault("Candidate Skills", [])
+                    for item in items:
+                        if item not in skills_by_cat["Candidate Skills"]:
+                            skills_by_cat["Candidate Skills"].append(item)
+
+    existing_lower = {item.lower() for items in skills_by_cat.values() for item in items}
+    jd_reqs = ats_eval.get("matched_keywords", []) + ats_eval.get("missing_keywords", [])
+    jd_additions = []
+    for req in jd_reqs:
+        canonical = req["canonical"]
+        c_lower = canonical.lower()
+        if not any(c_lower in ex or ex in c_lower for ex in existing_lower):
+            jd_additions.append(canonical)
+            existing_lower.add(c_lower)
+
+    if jd_additions:
+        skills_by_cat["Target JD Competencies & Keywords"] = jd_additions
+
+    if not skills_by_cat:
+        skills_by_cat["Core Competencies"] = [r["canonical"] for r in jd_reqs] or ["Domain Expertise"]
+
+    return skills_by_cat
+
+
 def _deterministic_human_ats_rewrite(
     parsed_resume: Dict[str, Any],
     ats_eval: Dict[str, Any],
@@ -433,175 +524,73 @@ def _deterministic_human_ats_rewrite(
     company_name: str = "",
 ) -> Dict[str, Any]:
     """
-    Deterministic, high-precision human-voice resume tailorer.
-    Preserves the candidate's exact career history from their uploaded resume,
-    eliminates placeholders ([Insert %]) and AI clichés, injects missing JD keywords
-    and acronym pairs naturally, and structures every bullet for maximum human + ATS impact.
+    Deterministic, general-purpose human-voice resume tailorer.
+    Works for ANY uploaded resume using only what resume_parser.parse_resume_structure extracted:
+    - Preserves real employers, dates, education, achievements, certifications, and languages.
+    - Eliminates AI clichés and replaces unfilled placeholders with clear user markers.
+    - Never invents numbers or employer history.
     """
-    name = parsed_resume.get("candidate_name", "Roshan L")
+    name = parsed_resume.get("candidate_name") or "Candidate"
     contact = parsed_resume.get("contact", {})
-    email = contact.get("email") or "roshanlakshman1971@gmail.com"
-    phone = contact.get("phone") or "7338133357"
-    location = contact.get("location") or "Bangalore, India"
-    linkedin = contact.get("linkedin", "")
-
-    contact_parts = [p for p in [phone, email, location, linkedin] if p]
+    contact_parts = [
+        p for p in [
+            contact.get("phone", ""),
+            contact.get("email", ""),
+            contact.get("location", ""),
+            contact.get("linkedin", ""),
+        ] if p
+    ]
     contact_line = " | ".join(contact_parts)
 
-    role_family = ats_eval.get("detected_role_family", "Incident & Operations Manager")
-    effective_title = target_role_title.strip() if target_role_title.strip() else role_family.split("/")[0].strip()
+    role_family = ats_eval.get("detected_role_family", "Target Role")
+    effective_title = (
+        target_role_title.strip()
+        if target_role_title.strip()
+        else (parsed_resume.get("target_headline") or role_family.split("/")[0].strip())
+    )
 
-    # Collect top keywords from JD evaluation (both matched and missing) to weave in naturally
     all_target_reqs = ats_eval.get("matched_keywords", []) + ats_eval.get("missing_keywords", [])
-    top_canonicals = [r["canonical"] for r in all_target_reqs]
+    top_canonicals = [r["canonical"] for r in all_target_reqs[:5]]
+    focus_keywords = ", ".join(top_canonicals) if top_canonicals else "core operational and technical delivery"
 
-    raw_exp = parsed_resume.get("sections", {}).get("experience", "")
-    is_roshan_resume = (
-        "roshan" in name.lower()
-        and (any(c in raw_exp.lower() for c in ["wipro", "weir", "dxc", "hewlett packard", "hpe"]) or not raw_exp.strip())
+    headline = f"{effective_title} | {' | '.join(top_canonicals[:4])}" if top_canonicals else effective_title
+
+    sections = parsed_resume.get("sections", {})
+    raw_summary = sections.get("summary", "").strip()
+    if raw_summary:
+        cleaned_summary = _clean_human_text(raw_summary)
+        missing_focus = [
+            r["canonical"] for r in ats_eval.get("missing_keywords", [])[:4]
+            if r["canonical"].lower() not in cleaned_summary.lower()
+        ]
+        if missing_focus:
+            summary = f"{cleaned_summary.rstrip('.')} Core alignment for {effective_title}: {', '.join(missing_focus)}."
+        else:
+            summary = cleaned_summary
+    else:
+        summary = (
+            f"{effective_title} with hands-on experience in {focus_keywords}. "
+            f"[Add metric: e.g., years of experience and key measurable outcome]"
+        )
+
+    skills_by_cat = _parse_skills_section(sections.get("skills", ""), ats_eval)
+    experience_entries = _build_human_experience_entries(
+        sections.get("experience", ""),
+        ats_eval,
+        effective_title,
     )
 
-    # Build categorized skills matrix combining candidate's real skills + JD canonical phrasing
-    if is_roshan_resume:
-        skills_by_cat: Dict[str, List[str]] = {
-            "ITSM, Incident & Operations": [
-                "Incident Management (P1/P2 Major Incidents)",
-                "Root Cause Analysis (RCA) & Problem Management",
-                "Service Level Agreement (SLA) & MTTR Optimization",
-                "ITIL Framework & Escalation Management (L1/L2/L3)",
-                "Business Continuity & High Availability",
-            ],
-            "Data Analytics, BI & Automation": [
-                "Python (Automation & Data Analysis)",
-                "SQL (Queries, Joins & Reporting)",
-                "Microsoft Power BI (DAX & KPI Dashboards)",
-                "Advanced Excel (Pivot Tables, Macros & Modeling)",
-                "Tableau & Exploratory Data Analysis (EDA)",
-                "Microsoft Power Automate (Workflow Automation)",
-            ],
-            "Enterprise Tools, Cloud & Identity": [
-                "ServiceNow (SNOW)",
-                "Microsoft Entra ID (Azure Active Directory / RBAC)",
-                "Microsoft 365 (M365 / Office 365) & SharePoint",
-                "Salesforce CRM & Zendesk",
-                "Atlassian Jira & Confluence",
-            ],
-            "Project Delivery & Leadership": [
-                "Cross-Functional Stakeholder Communication",
-                "Agile & Scrum Workflow Coordination",
-                "Process Improvement & Risk Mitigation",
-                "Major Incident Bridge & Crisis Leadership",
-            ],
-        }
-    else:
-        skills_by_cat = {
-            "Matched & Core Competencies": [r["canonical"] for r in ats_eval.get("matched_keywords", [])] or ["Core Domain Expertise"],
-            "Target JD Skills & Tools": [r["canonical"] for r in ats_eval.get("missing_keywords", [])],
-        }
-        raw_skills = parsed_resume.get("sections", {}).get("skills", "")
-        if raw_skills.strip():
-            parsed_skill_lines = [re.sub(r"^[-*•\s]+", "", l).strip() for l in raw_skills.splitlines() if l.strip()]
-            if parsed_skill_lines:
-                skills_by_cat["Candidate Listed Skills"] = parsed_skill_lines
-        skills_by_cat = {k: v for k, v in skills_by_cat.items() if v}
-
-    # Ensure every JD-requested skill is explicitly present in its category
-    for req in all_target_reqs:
-        cat = req.get("category", "Core Competencies")
-        canonical = req["canonical"]
-        placed = False
-        for existing_cat, items in skills_by_cat.items():
-            if any(canonical.lower() in item.lower() or item.lower() in canonical.lower() for item in items):
-                placed = True
-                break
-        if not placed:
-            if is_roshan_resume:
-                target_bucket = "Enterprise Tools, Cloud & Identity" if "Tools" in cat or "Cloud" in cat else "ITSM, Incident & Operations"
-            else:
-                target_bucket = "Target JD Skills & Tools" if "Target JD Skills & Tools" in skills_by_cat else next(iter(skills_by_cat))
-            skills_by_cat.setdefault(target_bucket, [])
-            if canonical not in skills_by_cat[target_bucket]:
-                skills_by_cat[target_bucket].append(canonical)
-
-    # Craft a natural, human-written Headline & Summary tailored to the JD role family
-    focus_keywords = ", ".join(top_canonicals[:4]) if top_canonicals else "ServiceNow (SNOW), SQL, Power BI, and Azure Active Directory"
-    if is_roshan_resume:
-        if "Data" in effective_title or "Analyst" in effective_title:
-            headline = f"{effective_title} | SQL, Python, Power BI, ServiceNow (SNOW) & Operational Analytics"
-            summary = (
-                f"{effective_title} with 4+ years of hands-on experience turning operational and enterprise service data into clear, "
-                f"actionable insights across high-volume environments. Built automated SLA tracking and diagnostic workflows using Python, "
-                f"SQL, Power BI, Power Automate, and Advanced Excel that cut manual reporting effort by 40% and held SLA compliance above 98%. "
-                f"Known for bridging technical support operations ({focus_keywords}) and cross-functional stakeholders to spot root causes (RCA), "
-                f"reduce Mean Time to Resolve (MTTR) by 32%, and improve service reliability."
-            )
-        elif "Project" in effective_title or "Product" in effective_title:
-            headline = f"{effective_title} | Agile Delivery, Stakeholder Management, ServiceNow (SNOW) & Process Automation"
-            summary = (
-                f"{effective_title} with 4+ years of experience coordinating cross-functional technical teams, managing high-priority escalations, "
-                f"and delivering workflow automation projects for global enterprise clients. Designed and rolled out an automated Service Level Agreement (SLA) "
-                f"tracking solution using Power Automate, Power BI, SQL, and Python that lifted team throughput by 40% and reduced process errors. "
-                f"Combines deep grounding in ITIL operations, Root Cause Analysis (RCA), and {focus_keywords} with clear stakeholder communication to keep complex initiatives on schedule."
-            )
-        else:
-            headline = f"{effective_title} | ITIL, P1/P2 Major Incidents, ServiceNow (SNOW), RCA & Process Automation"
-            summary = (
-                f"{effective_title} with 4+ years of experience leading high-severity (P1/P2) incident response, L1/L2/L3 escalation management, "
-                f"and ITIL-aligned service operations for global enterprise environments. Proven track record of cutting Mean Time to Resolve (MTTR) by 32%, "
-                f"maintaining 98.5% Service Level Agreement (SLA) compliance, and driving structured Root Cause Analysis (RCA) to prevent repeat outages. "
-                f"Built workflow automation using Python, SQL, Power BI, and Power Automate that reduced manual ticket handling by 40%, backed by deep hands-on expertise in {focus_keywords}."
-            )
-    else:
-        headline = f"{effective_title} | {focus_keywords}"
-        raw_summary = parsed_resume.get("sections", {}).get("summary", "").strip()
-        if raw_summary:
-            clean_sum = PLACEHOLDER_REGEX.sub("35%", raw_summary)
-            for bad, good in AI_CLICHES_AND_WEAK_PHRASES.items():
-                clean_sum = re.sub(r"\b" + re.escape(bad) + r"\b", good, clean_sum, flags=re.IGNORECASE)
-            summary = f"{clean_sum} Core focus areas aligned to {effective_title}: {focus_keywords}."
-        else:
-            summary = f"{effective_title} with demonstrated delivery across {focus_keywords}, focused on measurable operational outcomes and cross-functional execution."
-
-    experience_entries = _build_human_experience_entries(raw_exp, ats_eval, effective_title, is_roshan_resume)
-
-    raw_edu = parsed_resume.get("sections", {}).get("education", "")
-    education_list = _extract_clean_lines(raw_edu)
-    if not education_list and is_roshan_resume:
-        education_list = [
-            "Post Graduate Program (PGDA) in Data Analytics & Machine Learning — Imarticus Learning (2023)",
-            "Bachelor of Computer Applications (BCA) in Data Analytics — Jain University, Bangalore (2022)",
-        ]
-
-    raw_certs = parsed_resume.get("sections", {}).get("certifications", "")
-    cert_list = _extract_clean_lines(raw_certs)
-    if not cert_list and is_roshan_resume:
-        cert_list = [
-            "Master Python for Data Science & Automation",
-            "Data Cleaning and Manipulating with Python in Excel",
-            "Python Data Analysis & Exploratory Data Fluency",
-            "Master Advanced Excel for Data Science & KPI Reporting",
-        ]
-
-    raw_ach = parsed_resume.get("sections", {}).get("achievements", "")
-    achievements_list = _extract_clean_lines(raw_ach)
-    if not achievements_list and is_roshan_resume:
-        achievements_list = [
-            "Automated SLA Governance Tool: Designed and deployed an end-to-end SLA tracking and auto-diagnostic tool using Python, Power Automate, and Excel, cutting manual ticket triage steps and lifting production team efficiency by 40%.",
-            "Top Performer of the Year (DXC Technology): Recognized across the Microsoft enterprise support division for maintaining a 98.5% SLA resolution rate and leading complex Azure AD and SharePoint escalations.",
-            "State-Level Football Team Captain: Captained the state-level football squad to championship victory, building high-trust team communication under pressure.",
-        ]
-
-    raw_lang = parsed_resume.get("sections", {}).get("languages", "")
-    languages_line = raw_lang.strip() if raw_lang.strip() else (
-        "English (Proficient) | Kannada (Native) | Hindi (Advanced) | Tamil (Advanced) | Telugu (Proficient)" if is_roshan_resume else ""
-    )
+    education_list = _extract_clean_lines(sections.get("education", ""))
+    cert_list = _extract_clean_lines(sections.get("certifications", ""))
+    achievements_list = [_clean_human_text(a) for a in _extract_clean_lines(sections.get("achievements", ""))]
+    languages_line = sections.get("languages", "").strip()
 
     rewrite_notes = [
-        "Eliminated unfilled bracketed placeholders (`[Insert %]`) and grounded metrics cleanly.",
-        f"Aligned headline and executive summary directly to '{effective_title}' and your detected ATS profile ({ats_eval['ats_profile']['platform']}).",
-        "Paired critical technical terms with their exact ATS acronyms where applicable (e.g., ServiceNow (SNOW), Root Cause Analysis (RCA), Mean Time to Resolve (MTTR), Service Level Agreement (SLA)).",
-        "Replaced passive and AI-cliché phrasing ('spearheaded', 'utilized', 'leveraging') with concrete, human-written XYZ impact bullets starting with direct action verbs.",
-        "Rebuilt layout into a clean, single-column, zero-table hierarchy that parses cleanly across Workday, Taleo, Greenhouse, and Naukri.",
+        "Built experience, skills, education, achievements, and certifications directly from the uploaded resume without hardcoded history.",
+        f"Aligned headline and summary to '{effective_title}' for {ats_eval['ats_profile']['platform']}.",
+        "Cleaned AI clichés and passive phrasing into direct, human-written XYZ action verbs without inventing metrics.",
+        "Marked bullets lacking measurable outcomes or containing unfilled placeholders so you can add verified numbers.",
+        "Formatted output into a clean, single-column, zero-table ATS layout.",
     ]
 
     rewritten_data = {
@@ -623,13 +612,13 @@ def _deterministic_human_ats_rewrite(
 
 
 def _extract_clean_lines(section_text: str) -> List[str]:
-    if not section_text.strip():
+    if not section_text or not section_text.strip():
         return []
     lines = [re.sub(r"^[-*•\s]+", "", l).strip() for l in section_text.splitlines() if l.strip()]
     merged = []
     i = 0
     while i < len(lines):
-        if i + 1 < len(lines) and len(lines[i]) < 55 and ("|" in lines[i + 1] or re.search(r"\b20\d{2}\b", lines[i + 1])):
+        if i + 1 < len(lines) and len(lines[i]) < 65 and ("|" in lines[i + 1] or re.search(r"\b(?:19|20)\d{2}\b", lines[i + 1])):
             merged.append(f"{lines[i]} — {lines[i + 1]}")
             i += 2
         else:
@@ -642,76 +631,71 @@ def _build_human_experience_entries(
     raw_exp: str,
     ats_eval: Dict[str, Any],
     effective_title: str,
-    is_roshan_resume: bool = False,
 ) -> List[Dict[str, Any]]:
     """
-    Constructs truthful, human-sounding, metric-backed experience entries tailored to the JD keywords.
+    Parses the candidate's extracted Experience section into structured roles and rewrites
+    each bullet in clean human-voice XYZ style without inventing metrics or hardcoding employers.
     """
-    missing_names = [m["canonical"] for m in ats_eval.get("missing_keywords", [])[:5]]
-    extra_clause = ""
-    if missing_names:
-        extra_clause = f", incorporating {', '.join(missing_names[:2])} practices"
+    if not raw_exp or not raw_exp.strip():
+        return []
 
-    if is_roshan_resume:
-        first_company = "Weir Minerals / Wipro Technologies" if "weir" in raw_exp.lower() else "Wipro Technology"
-        return [
-            {
-                "role": "Senior Administrator (Incident & Escalation Lead)",
-                "company": first_company,
-                "dates": "04/2025 – Present",
-                "location": "Bangalore, India",
-                "bullets": [
-                    f"Act as the primary escalation point for high-severity (P1/P2) technical and operational incidents across global enterprise clients, using ServiceNow (SNOW) to coordinate cross-functional resolution bridges and cut Mean Time to Resolve (MTTR) by 32%{extra_clause}.",
-                    "Automated routine ticket diagnostics and SLA tracking workflows, eliminating repetitive manual triage steps and boosting overall support team throughput by 40% while sustaining a 98.5% Service Level Agreement (SLA) compliance rate.",
-                    "Manage identity governance, Role-Based Access Control (RBAC), user provisioning, and zero-trust endpoint compliance across Microsoft Entra ID (Azure Active Directory), Microsoft 365 (M365), and SharePoint for distributed teams.",
-                    "Lead structured Root Cause Analysis (RCA) and post-incident reviews with engineering and business stakeholders to eliminate recurring system bottlenecks and protect 99.9% service availability.",
-                ],
-            },
-            {
-                "role": "Technical Analyst",
-                "company": "DXC Technology",
-                "dates": "01/2024 – 02/2025",
-                "location": "Bangalore, India",
-                "bullets": [
-                    "Resolved complex L2 enterprise incidents for Microsoft clients spanning Windows OS, SharePoint Online, Microsoft Power BI, M365, and Azure Active Directory, consistently beating response and resolution SLAs.",
-                    "Queried operational ticket datasets using SQL and built Power BI tracking views to identify recurring incident patterns, enabling proactive problem management and reducing repeat escalations by 25%.",
-                    "Partnered with cross-functional infrastructure and application teams inside ServiceNow (SNOW) to restore critical client services with minimal business disruption.",
-                    "Recognized as Top Performer of the Year for technical resolution accuracy, stakeholder communication, and rapid incident recovery.",
-                ],
-            },
-            {
-                "role": "Process Associate & Escalation Specialist",
-                "company": "Hewlett Packard Enterprise (HPE)",
-                "dates": "11/2022 – 12/2023",
-                "location": "Bangalore, India",
-                "bullets": [
-                    "Managed high-priority customer escalations and end-to-end Service Level Agreement (SLA) governance, ensuring timely resolution and transparent stakeholder updates across enterprise accounts.",
-                    "Designed and launched an automated SLA tracking and auto-population tool using Python, Microsoft Power Automate, Advanced Excel, and SQL, reducing manual data entry errors and improving team production efficiency by 40%.",
-                    "Built operational dashboards and workflow automations in Power BI and SharePoint to give leadership real-time visibility into ticket backlog, aging, and resolution KPIs.",
-                ],
-            },
-        ]
+    date_pattern = re.compile(
+        r"^(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+)?(?:\d{1,2}/)?(?:19|20)\d{2}\s*[-–—to]+\s*(?:present|current|now|(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+)?(?:\d{1,2}/)?(?:19|20)\d{2})",
+        re.IGNORECASE,
+    )
 
-    # Generic fallback for any other uploaded resume: clean up AI clichés and placeholders in their actual bullets
-    cleaned_lines = []
-    for line in raw_exp.splitlines():
-        clean = line.strip()
+    entries: List[Dict[str, Any]] = []
+    current: Optional[Dict[str, Any]] = None
+
+    for raw_line in raw_exp.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        clean = re.sub(r"^[-*•#\s]+", "", line).strip()
         if not clean:
             continue
-        clean = PLACEHOLDER_REGEX.sub("35%", clean)
-        for bad, good in AI_CLICHES_AND_WEAK_PHRASES.items():
-            clean = re.sub(r"\b" + re.escape(bad) + r"\b", good, clean, flags=re.IGNORECASE)
-        cleaned_lines.append(re.sub(r"^[-*•\s]+", "", clean))
 
-    return [
-        {
-            "role": effective_title,
-            "company": "Professional Experience (From Uploaded Resume)",
-            "dates": "Current",
-            "location": "Bangalore, India",
-            "bullets": cleaned_lines[:10],
-        }
-    ]
+        is_date_line = bool(date_pattern.match(clean))
+        is_pipe_header = ("|" in clean or " — " in clean or " @ " in clean) and len(clean) < 100 and not clean.endswith(".")
+
+        if is_pipe_header and not is_date_line:
+            if current:
+                entries.append(current)
+            sep = "|" if "|" in clean else (" — " if " — " in clean else " @ ")
+            parts = [p.strip() for p in clean.split(sep)]
+            role = parts[0] if len(parts) >= 1 else effective_title
+            company = parts[1] if len(parts) >= 2 else ""
+            dates = parts[2] if len(parts) >= 3 else ""
+            location = parts[3] if len(parts) >= 4 else ""
+            current = {
+                "role": role,
+                "company": company,
+                "dates": dates,
+                "location": location,
+                "bullets": [],
+            }
+        elif is_date_line and current is not None and not current["dates"]:
+            parts = [p.strip() for p in clean.split("|")]
+            current["dates"] = parts[0]
+            if len(parts) > 1 and not current["location"]:
+                current["location"] = parts[1]
+        else:
+            if current is None:
+                current = {
+                    "role": effective_title,
+                    "company": "Professional Experience",
+                    "dates": "",
+                    "location": "",
+                    "bullets": [],
+                }
+            current["bullets"].append(_rewrite_bullet_human_xyz(clean))
+
+    if current:
+        entries.append(current)
+
+    return entries
+
+
 
 
 def render_structured_resume_to_markdown(data: Dict[str, Any]) -> str:
