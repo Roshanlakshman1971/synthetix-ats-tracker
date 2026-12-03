@@ -1,6 +1,7 @@
 """
 Zero-Dependency Local HTTP Server for the Live ATS Tracker Website.
-Serves index.html at http://localhost:8080 and exposes:
+Serves index.html and stitch_ui/ assets at http://127.0.0.1:8080 (configurable via HOST/PORT)
+and exposes:
   - POST /api/analyze       (parse + multi-factor ATS evaluation)
   - POST /api/rewrite       (parse + before/after ATS evaluation + human-voice rewrite)
   - POST /api/download-docx (styled single-column .docx generation)
@@ -8,24 +9,71 @@ Serves index.html at http://localhost:8080 and exposes:
 
 import json
 import os
+import posixpath
 from http.server import SimpleHTTPRequestHandler, HTTPServer
+from urllib.parse import unquote
 
 from ats_engine import evaluate_resume_against_jd, rewrite_resume_human_and_ats_optimized
 from resume_generator import generate_ats_docx_bytes
 from resume_parser import parse_resume_structure
 
-PORT = 8080
+HOST = os.environ.get("HOST", "127.0.0.1")
+PORT = int(os.environ.get("PORT", "8080"))
+MAX_BODY_BYTES = 5 * 1024 * 1024  # 5 MB
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+class PayloadTooLargeError(Exception):
+    """Raised when an incoming HTTP request body exceeds MAX_BODY_BYTES."""
 
 
 class ATSRequestHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=BASE_DIR, **kwargs)
 
+    def _is_allowed_static_path(self, raw_path: str) -> bool:
+        clean_path = unquote(raw_path.split("?", 1)[0].split("#", 1)[0])
+        normalized = posixpath.normpath(clean_path)
+        if normalized in ("/", "/index.html"):
+            return True
+        if normalized == "/stitch_ui" or normalized.startswith("/stitch_ui/"):
+            rel_path = normalized.lstrip("/")
+            full_path = os.path.realpath(os.path.join(BASE_DIR, rel_path))
+            allowed_root = os.path.realpath(os.path.join(BASE_DIR, "stitch_ui"))
+            return full_path == allowed_root or full_path.startswith(allowed_root + os.sep)
+        return False
+
+    def do_GET(self):
+        if not self._is_allowed_static_path(self.path):
+            self.send_error(404, "File not found")
+            return
+        super().do_GET()
+
+    def do_HEAD(self):
+        if not self._is_allowed_static_path(self.path):
+            self.send_error(404, "File not found")
+            return
+        super().do_HEAD()
+
     def _read_json_body(self):
-        length = int(self.headers.get("Content-Length", 0))
+        raw_len = self.headers.get("Content-Length", "0")
+        try:
+            length = int(raw_len)
+        except ValueError as exc:
+            raise ValueError(f"Invalid Content-Length header: {raw_len}") from exc
+
+        if length < 0:
+            raise ValueError("Content-Length cannot be negative.")
+        if length > MAX_BODY_BYTES:
+            raise PayloadTooLargeError(
+                f"Request body too large ({length} bytes). Maximum allowed size is {MAX_BODY_BYTES} bytes (5 MB)."
+            )
+
         body = self.rfile.read(length) if length > 0 else b"{}"
-        return json.loads(body.decode("utf-8"))
+        parsed = json.loads(body.decode("utf-8"))
+        if not isinstance(parsed, dict):
+            raise ValueError("JSON request body must be an object.")
+        return parsed
 
     def _send_json(self, status_code: int, payload: dict):
         encoded = json.dumps(payload).encode("utf-8")
@@ -38,69 +86,86 @@ class ATSRequestHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         try:
             data = self._read_json_body()
+        except PayloadTooLargeError as exc:
+            self._send_json(413, {"error": str(exc)})
+            return
         except Exception as exc:
             self._send_json(400, {"error": f"Invalid JSON payload: {exc}"})
             return
 
-        if self.path == "/api/analyze":
-            resume_text = data.get("resume_text", "")
-            jd_text = data.get("jd_text", "")
-            role_title = data.get("role_title", "")
-            file_meta = data.get("file_meta") or {}
+        if self.path in ("/api/analyze", "/api/rewrite"):
+            resume_text = data.get("resume_text")
+            jd_text = data.get("jd_text")
+            if not isinstance(resume_text, str):
+                self._send_json(400, {"error": "Invalid 'resume_text': expected a string."})
+                return
+            if not isinstance(jd_text, str):
+                self._send_json(400, {"error": "Invalid 'jd_text': expected a string."})
+                return
 
-            parsed = parse_resume_structure(resume_text, file_meta)
-            evaluation = evaluate_resume_against_jd(parsed, jd_text, role_title)
-            self._send_json(200, {"parsed": parsed, "evaluation": evaluation})
-            return
-
-        if self.path == "/api/rewrite":
-            resume_text = data.get("resume_text", "")
-            jd_text = data.get("jd_text", "")
             role_title = data.get("role_title", "")
             company_name = data.get("company_name", "")
-            file_meta = data.get("file_meta") or {}
+            file_meta = data.get("file_meta") if isinstance(data.get("file_meta"), dict) else {}
+            if not isinstance(role_title, str):
+                role_title = str(role_title)
+            if not isinstance(company_name, str):
+                company_name = str(company_name)
 
-            parsed = parse_resume_structure(resume_text, file_meta)
-            eval_before = evaluate_resume_against_jd(parsed, jd_text, role_title)
-            tailored = rewrite_resume_human_and_ats_optimized(
-                parsed_resume=parsed,
-                ats_eval=eval_before,
-                jd_text=jd_text,
-                target_role_title=role_title,
-                company_name=company_name,
-            )
-            tailored_parsed = parse_resume_structure(
-                tailored.get("markdown_text", ""),
-                {"filename": "tailored_resume.docx"},
-            )
-            eval_after = evaluate_resume_against_jd(tailored_parsed, jd_text, role_title)
-            self._send_json(
-                200,
-                {
-                    "parsed": parsed,
-                    "eval_before": eval_before,
-                    "tailored": tailored,
-                    "eval_after": eval_after,
-                },
-            )
-            return
+            try:
+                if self.path == "/api/analyze":
+                    parsed = parse_resume_structure(resume_text, file_meta)
+                    evaluation = evaluate_resume_against_jd(parsed, jd_text, role_title)
+                    self._send_json(200, {"parsed": parsed, "evaluation": evaluation})
+                    return
+
+                parsed = parse_resume_structure(resume_text, file_meta)
+                eval_before = evaluate_resume_against_jd(parsed, jd_text, role_title)
+                tailored = rewrite_resume_human_and_ats_optimized(
+                    parsed_resume=parsed,
+                    ats_eval=eval_before,
+                    jd_text=jd_text,
+                    target_role_title=role_title,
+                    company_name=company_name,
+                )
+                tailored_parsed = parse_resume_structure(
+                    tailored.get("markdown_text", ""),
+                    {"filename": "tailored_resume.docx"},
+                )
+                eval_after = evaluate_resume_against_jd(tailored_parsed, jd_text, role_title)
+                self._send_json(
+                    200,
+                    {
+                        "parsed": parsed,
+                        "eval_before": eval_before,
+                        "tailored": tailored,
+                        "eval_after": eval_after,
+                    },
+                )
+                return
+            except Exception as exc:
+                self._send_json(500, {"error": f"Analysis failed: {exc}"})
+                return
 
         if self.path == "/api/download-docx":
-            docx_bytes = generate_ats_docx_bytes(data)
-            self.send_response(200)
-            self.send_header(
-                "Content-Type",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            )
-            self.send_header("Content-Length", str(len(docx_bytes)))
-            self.end_headers()
-            self.wfile.write(docx_bytes)
-            return
+            try:
+                docx_bytes = generate_ats_docx_bytes(data)
+                self.send_response(200)
+                self.send_header(
+                    "Content-Type",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                )
+                self.send_header("Content-Length", str(len(docx_bytes)))
+                self.end_headers()
+                self.wfile.write(docx_bytes)
+                return
+            except Exception as exc:
+                self._send_json(500, {"error": f"DOCX generation failed: {exc}"})
+                return
 
         self._send_json(404, {"error": "Endpoint not found"})
 
 
 if __name__ == "__main__":
-    print(f"Starting Live ATS Tracker Website at http://localhost:{PORT}")
-    server = HTTPServer(("127.0.0.1", PORT), ATSRequestHandler)
+    print(f"Starting Live ATS Tracker Website at http://{HOST}:{PORT}")
+    server = HTTPServer((HOST, PORT), ATSRequestHandler)
     server.serve_forever()
