@@ -41,30 +41,42 @@ SKILL_TAXONOMY: Dict[str, Dict[str, Any]] = {
     "nexthink": {"canonical": "Nexthink Digital Employee Experience", "aliases": ["nexthink", "dex", "endpoint monitoring"], "category": "Tools & Platforms"},
     "zendesk": {"canonical": "Zendesk", "aliases": ["zendesk"], "category": "Tools & Platforms"},
     "salesforce": {"canonical": "Salesforce CRM", "aliases": ["salesforce", "sfdc"], "category": "Tools & Platforms"},
-    "jira": {"canonical": "Atlassian Jira & Confluence", "aliases": ["jira", "confluence", "jira service management", "jsm"], "category": "Tools & Platforms"},
+    "jira": {"canonical": "Atlassian Jira", "aliases": ["jira", "jira service management", "jsm"], "category": "Tools & Platforms"},
+    "confluence": {"canonical": "Atlassian Confluence", "aliases": ["confluence"], "category": "Tools & Platforms"},
 
     # Data Analytics, BI & Automation
     "python": {"canonical": "Python", "aliases": ["python", "pandas", "numpy", "python scripting", "python automation"], "category": "Data & Programming"},
     "sql": {"canonical": "SQL (Queries, Joins & Data Modeling)", "aliases": ["sql", "mysql", "postgresql", "t-sql", "pl/sql", "relational databases"], "category": "Data & Programming"},
     "power bi": {"canonical": "Microsoft Power BI (DAX & Dashboards)", "aliases": ["power bi", "powerbi", "dax", "power query", "bi dashboards"], "category": "Data & BI"},
     "tableau": {"canonical": "Tableau", "aliases": ["tableau", "data visualization"], "category": "Data & BI"},
+    "looker": {"canonical": "Looker / Looker Studio", "aliases": ["looker", "looker studio", "google data studio"], "category": "Data & BI"},
+    "snowflake": {"canonical": "Snowflake / Cloud Data Warehouse", "aliases": ["snowflake", "bigquery", "redshift", "data warehouse"], "category": "Data & BI"},
+    "dbt": {"canonical": "dbt (Data Build Tool)", "aliases": ["dbt", "data build tool"], "category": "Data & Programming"},
     "excel": {"canonical": "Advanced Excel (Pivot Tables, Macros, VBA)", "aliases": ["excel", "advanced excel", "vlookup", "xlookup", "pivot tables", "macros", "vba"], "category": "Data & BI"},
     "power automate": {"canonical": "Microsoft Power Automate", "aliases": ["power automate", "microsoft flow", "workflow automation", "rpa"], "category": "Data & Programming"},
     "data analysis": {"canonical": "Data Analysis & Reporting", "aliases": ["data analysis", "data analytics", "trend analysis", "exploratory data analysis", "eda", "kpi reporting", "dashboards"], "category": "Data & BI"},
     "etl": {"canonical": "Data Cleaning & ETL Pipelines", "aliases": ["etl", "data cleaning", "data wrangling", "data transformation", "data pipeline"], "category": "Data & BI"},
+    "ab testing": {"canonical": "A/B Testing & Experimentation", "aliases": ["a/b testing", "ab testing", "experimentation", "hypothesis testing"], "category": "Data & BI"},
     "machine learning": {"canonical": "Machine Learning & Predictive Modeling", "aliases": ["machine learning", "ml", "predictive analytics", "statistical modeling", "regression"], "category": "Data & BI"},
 
     # Project, Product & Stakeholder Management
-    "project management": {"canonical": "Project Management", "aliases": ["project management", "project delivery", "program management", "project planning", "pmo"], "category": "Methodologies"},
-    "agile": {"canonical": "Agile & Scrum Methodologies", "aliases": ["agile", "scrum", "kanban", "sprint planning", "retrospectives", "standups"], "category": "Methodologies"},
+    "project management": {"canonical": "Project Management", "aliases": ["project management", "project delivery", "program management", "project planning", "pmo", "gantt"], "category": "Methodologies"},
+    "agile": {"canonical": "Agile Methodologies", "aliases": ["agile", "kanban", "sprint planning", "retrospectives"], "category": "Methodologies"},
+    "scrum": {"canonical": "Scrum Framework", "aliases": ["scrum", "scrum master", "daily standup", "standups", "sprint review"], "category": "Methodologies"},
     "stakeholder management": {"canonical": "Cross-Functional Stakeholder Management", "aliases": ["stakeholder management", "stakeholder communication", "executive reporting", "client communication", "vendor management", "cross-functional teams"], "category": "Leadership & Soft Skills"},
     "risk management": {"canonical": "Risk & Issue Mitigation", "aliases": ["risk management", "risk mitigation", "raid log", "dependency management"], "category": "Methodologies"},
     "product management": {"canonical": "Product Roadmap & Requirements (PRD / User Stories)", "aliases": ["product management", "product roadmap", "user stories", "prd", "backlog grooming", "prioritization"], "category": "Methodologies"},
+    "product analytics": {"canonical": "Product Analytics & Funnels", "aliases": ["product analytics", "funnel analysis", "retention analysis", "cohort analysis", "mixpanel", "amplitude"], "category": "Data & BI"},
+    "okr": {"canonical": "OKRs & KPI Goal Setting", "aliases": ["okr", "okrs", "objectives and key results"], "category": "Methodologies"},
+    "user research": {"canonical": "User Research & Discovery", "aliases": ["user research", "customer discovery", "usability testing", "wireframing"], "category": "Methodologies"},
 }
 
-# Words that sound like generic AI output or weak passive phrasing
+# Words and passive constructions that sound like generic AI output or weak phrasing
 AI_CLICHES_AND_WEAK_PHRASES = {
     "spearheaded": "Led / Built",
+    "orchestrated": "Coordinated / Led",
+    "pioneered": "Built / Launched",
+    "revolutionized": "Redesigned / Improved",
     "synergistic": "cross-functional",
     "paradigm": "framework",
     "holistic": "end-to-end",
@@ -74,13 +86,37 @@ AI_CLICHES_AND_WEAK_PHRASES = {
     "testament to": "proven by",
     "delighted to": "",
     "passionate about": "focused on",
+    "was responsible for": "Managed / Delivered",
+    "were responsible for": "Managed / Delivered",
     "responsible for": "Managed / Delivered",
+    "was tasked with": "Delivered / Built",
+    "were tasked with": "Delivered / Built",
+    "was involved in": "Contributed to / Built",
+    "were involved in": "Contributed to / Built",
+    "assisted with": "Supported / Executed",
+    "in charge of": "Led / Managed",
     "duties included": "Delivered",
     "helped with": "Executed",
     "worked on": "Built / Resolved",
     "results-driven": "Experienced",
     "dynamic professional": "Specialist",
+    "proven track record": "Demonstrated results",
+    "best-in-class": "high-reliability",
+    "cutting-edge": "modern",
+    "game-changer": "high-impact improvement",
+    "thought leader": "specialist",
+    "value-add": "measurable impact",
+    "seamless": "reliable",
+    "delve": "analyze",
+    "foster": "build",
 }
+
+PASSIVE_CONSTRUCTION_REGEX = re.compile(
+    r"\b(?:was|were|is|are)\s+(?:[a-z]+ed|built|led|made|done|run|given|shown)\s+by\b",
+    re.IGNORECASE,
+)
+
+MAX_KEYWORD_CREDIT_MENTIONS = 3
 
 STOPWORDS = {
     "the", "and", "for", "with", "that", "this", "from", "your", "will", "have", "are",
@@ -129,8 +165,8 @@ def extract_jd_requirements(jd_text: str) -> Dict[str, Any]:
     role_family = "IT Operations & Incident Management"
     role_scores = {
         "Incident / Problem / ITSM Manager": len(re.findall(r"\b(incident|itil|mttr|rca|p1|p2|major incident|escalation|service desk|itsm)\b", jd_lower)),
-        "Data Analyst / BI Specialist": len(re.findall(r"\b(data analyst|power bi|tableau|sql|python|dashboard|analytics|etl|data cleaning|excel)\b", jd_lower)),
-        "Project / Product Manager": len(re.findall(r"\b(project manager|product manager|agile|scrum|roadmap|stakeholder|delivery|sprint|pmo)\b", jd_lower)),
+        "Data Analyst / BI Specialist": len(re.findall(r"\b(data analyst|power bi|tableau|looker|snowflake|dbt|sql|python|dashboard|analytics|etl|data cleaning|excel)\b", jd_lower)),
+        "Project / Product Manager": len(re.findall(r"\b(project manager|product manager|agile|scrum|jira|confluence|roadmap|okr|stakeholder|delivery|sprint|pmo)\b", jd_lower)),
         "Senior System / Cloud Administrator": len(re.findall(r"\b(administrator|azure ad|entra|office 365|m365|sharepoint|active directory|citrix|vmware)\b", jd_lower)),
     }
     best_family = max(role_scores, key=role_scores.get)
@@ -197,8 +233,9 @@ def evaluate_resume_against_jd(
 ) -> Dict[str, Any]:
     """
     Runs the complete multi-factor ATS evaluation comparing the parsed resume against the JD.
-    Returns overall score (0-100), 5 sub-scores, matched/missing keyword breakdowns,
-    human-voice audit, and actionable improvement recommendations.
+    Returns overall score (0-100), 5 sub-scores, per-pillar score_breakdown explanations,
+    matched/missing keyword breakdowns, anti-stuffing checks, human-voice audit, and
+    actionable improvement recommendations.
     """
     resume_text = parsed_resume["raw_text"]
     resume_lower = resume_text.lower()
@@ -208,6 +245,7 @@ def evaluate_resume_against_jd(
     matched_keywords = []
     partial_keywords = []
     missing_keywords = []
+    stuffed_keywords = []
 
     for req in requirements:
         alias_hits = []
@@ -221,22 +259,30 @@ def evaluate_resume_against_jd(
 
         # Check if both full term and acronym are present when canonical has parentheses e.g. ServiceNow (SNOW)
         has_acronym_pair = len(alias_hits) >= 2 or "(" not in req["canonical"]
+        credited_mentions = min(total_resume_mentions, MAX_KEYWORD_CREDIT_MENTIONS)
+        is_stuffed = total_resume_mentions > MAX_KEYWORD_CREDIT_MENTIONS
 
         if total_resume_mentions > 0:
             status = "Exact + Acronym Match" if has_acronym_pair else "Partial Match (Add Acronym/Full Term)"
             entry = {
                 **req,
                 "resume_mentions": total_resume_mentions,
+                "credited_mentions": credited_mentions,
+                "stuffed": is_stuffed,
                 "matched_forms": alias_hits,
                 "status": status,
             }
             matched_keywords.append(entry)
             if not has_acronym_pair:
                 partial_keywords.append(entry)
+            if is_stuffed:
+                stuffed_keywords.append(entry)
         else:
             missing_keywords.append({
                 **req,
                 "resume_mentions": 0,
+                "credited_mentions": 0,
+                "stuffed": False,
                 "matched_forms": [],
                 "status": "Missing",
             })
@@ -247,8 +293,11 @@ def evaluate_resume_against_jd(
         earned_weight = 0.0
         for r in matched_keywords:
             w = 3.0 if r["priority"] == "Critical" else 2.0 if r["priority"] == "High" else 1.0
-            earned_weight += w if r["status"] == "Exact + Acronym Match" else (w * 0.8)
-        keyword_score_pct = min(100, round((earned_weight / max(total_weight, 1.0)) * 100))
+            # Cap credit at MAX_KEYWORD_CREDIT_MENTIONS (3); no extra credit for repeating > 3 times
+            mention_factor = 1.0 if r["credited_mentions"] >= 1 else 0.0
+            earned_weight += (w * mention_factor) if r["status"] == "Exact + Acronym Match" else (w * 0.8 * mention_factor)
+        stuffing_penalty = min(10, len(stuffed_keywords) * 2)
+        keyword_score_pct = max(0, min(100, round((earned_weight / max(total_weight, 1.0)) * 100) - stuffing_penalty))
     else:
         keyword_score_pct = 75
 
@@ -257,14 +306,17 @@ def evaluate_resume_against_jd(
         parsed_resume.get("target_headline", "") + " " + parsed_resume.get("sections", {}).get("summary", "")
     ).lower()
     role_alignment_pct = 60
+    missing_title_words: List[str] = []
     if target_role_title:
         title_words = [w.lower() for w in re.findall(r"\b[a-zA-Z]{3,}\b", target_role_title) if w.lower() not in STOPWORDS]
         if title_words:
             matched_title_words = sum(1 for w in title_words if w in headline_and_summary)
+            missing_title_words = [w for w in title_words if w not in headline_and_summary]
             role_alignment_pct = min(100, 50 + round((matched_title_words / len(title_words)) * 50))
     else:
         family_terms = [w.lower() for w in re.findall(r"\b[a-zA-Z]{4,}\b", jd_info["role_family"])]
         matched_fam = sum(1 for w in family_terms if w in headline_and_summary)
+        missing_title_words = [w for w in family_terms if w not in headline_and_summary]
         role_alignment_pct = min(100, 55 + matched_fam * 15)
 
     # --- SUB-SCORE 3: Quantified Impact & Metrics Density (15 points) ---
@@ -276,16 +328,24 @@ def evaluate_resume_against_jd(
 
     # --- SUB-SCORE 4: Human Readability & Active Voice Tone (15 points) ---
     cliche_hits = []
+    offending_phrases = []
     for phrase, replacement in AI_CLICHES_AND_WEAK_PHRASES.items():
         if re.search(r"\b" + re.escape(phrase) + r"\b", resume_lower):
             cliche_hits.append({"phrase": phrase, "suggestion": replacement})
-    human_tone_pct = max(40, 100 - (len(cliche_hits) * 8) - (25 if placeholders else 0))
+            offending_phrases.append(phrase)
+    for passive_match in PASSIVE_CONSTRUCTION_REGEX.findall(resume_text):
+        phrase_norm = passive_match.strip().lower()
+        if phrase_norm not in offending_phrases:
+            offending_phrases.append(phrase_norm)
+            cliche_hits.append({"phrase": phrase_norm, "suggestion": "Use active voice (Verb + Outcome)"})
+
+    human_tone_pct = max(35, 100 - (len(cliche_hits) * 8) - (25 if placeholders else 0))
 
     # --- SUB-SCORE 5: ATS Structural & Formatting Hygiene (10 points) ---
     audit_issues = parsed_resume.get("audit_issues", [])
     formatting_pct = max(30, 100 - len(audit_issues) * 15)
 
-    # Weighted Overall ATS Score (0 - 100)
+    # Weighted Overall ATS Score (0 - 100) — weights unchanged: 40% / 20% / 15% / 15% / 10%
     overall_score = round(
         (keyword_score_pct * 0.40)
         + (role_alignment_pct * 0.20)
@@ -293,6 +353,86 @@ def evaluate_resume_against_jd(
         + (human_tone_pct * 0.15)
         + (formatting_pct * 0.10)
     )
+
+    # Per-pillar diagnostic breakdown explaining what lost points and what to fix
+    kw_losses = []
+    if missing_keywords:
+        kw_losses.append(f"Missing {len(missing_keywords)} JD keyword(s): {', '.join(k['canonical'] for k in missing_keywords[:4])}")
+    if partial_keywords:
+        kw_losses.append(f"{len(partial_keywords)} partial acronym match(es): {', '.join(k['canonical'] for k in partial_keywords[:3])}")
+    if stuffed_keywords:
+        kw_losses.append(f"Keyword stuffing (>3 mentions) on: {', '.join(k['canonical'] for k in stuffed_keywords[:3])}")
+
+    score_breakdown = {
+        "Keyword & Hard Skills Match (40%)": {
+            "score": keyword_score_pct,
+            "weight": "40%",
+            "points_lost": 100 - keyword_score_pct,
+            "what_lost_points": "; ".join(kw_losses) if kw_losses else "No deductions — strong keyword and acronym coverage.",
+            "what_to_fix": (
+                f"Add missing JD skills ({', '.join(k['canonical'] for k in missing_keywords[:3])})"
+                if missing_keywords
+                else (f"Trim repeated mentions (>3x) of {', '.join(k['canonical'] for k in stuffed_keywords[:2])}" if stuffed_keywords else "Maintain current keyword balance.")
+            ),
+        },
+        "Role & Headline Alignment (20%)": {
+            "score": role_alignment_pct,
+            "weight": "20%",
+            "points_lost": 100 - role_alignment_pct,
+            "what_lost_points": (
+                f"Headline/summary is missing target role terms: {', '.join(missing_title_words[:4])}."
+                if missing_title_words and role_alignment_pct < 100
+                else "No deductions — headline and summary align with target role."
+            ),
+            "what_to_fix": (
+                f"Include '{target_role_title or jd_info['role_family']}' terms in your headline and first summary sentence."
+                if role_alignment_pct < 100
+                else "No changes needed."
+            ),
+        },
+        "Quantified Impact & Metrics (15%)": {
+            "score": impact_score_pct,
+            "weight": "15%",
+            "points_lost": 100 - impact_score_pct,
+            "what_lost_points": (
+                f"Only {q_count} quantified bullet(s) found" + (f"; unfilled placeholders ({', '.join(placeholders)}) penalized score." if placeholders else ".")
+                if impact_score_pct < 100
+                else "No deductions — strong density of measurable impact bullets."
+            ),
+            "what_to_fix": (
+                "Replace placeholders and add verified numbers (%, $, time saved, volume) to at least 6–7 experience bullets."
+                if impact_score_pct < 100
+                else "No changes needed."
+            ),
+        },
+        "Human Voice & Active Tone (15%)": {
+            "score": human_tone_pct,
+            "weight": "15%",
+            "points_lost": 100 - human_tone_pct,
+            "what_lost_points": (
+                f"Detected {len(offending_phrases)} AI/passive phrase(s): {', '.join(offending_phrases[:5])}"
+                + (f"; plus unfilled placeholders ({', '.join(placeholders)})." if placeholders else ".")
+                if offending_phrases or placeholders
+                else "No deductions — natural, active human voice."
+            ),
+            "what_to_fix": (
+                f"Replace {', '.join(offending_phrases[:4])} with direct action verbs (Led, Built, Reduced, Automated)."
+                if offending_phrases
+                else ("Remove unfilled placeholders." if placeholders else "No changes needed.")
+            ),
+        },
+        "ATS Parseability & Hygiene (10%)": {
+            "score": formatting_pct,
+            "weight": "10%",
+            "points_lost": 100 - formatting_pct,
+            "what_lost_points": "; ".join(audit_issues) if audit_issues else "No structural blockers detected.",
+            "what_to_fix": (
+                "Fix flagged structural issues (add standard section headings, keep contact info in body, remove tables/placeholders)."
+                if audit_issues
+                else "No changes needed."
+            ),
+        },
+    }
 
     if overall_score >= 82:
         verdict = "Strong Interview Shortlist Match (Top 10% ATS Tier)"
@@ -317,10 +457,13 @@ def evaluate_resume_against_jd(
             "Human Voice & Active Tone (15%)": human_tone_pct,
             "ATS Parseability & Hygiene (10%)": formatting_pct,
         },
+        "score_breakdown": score_breakdown,
         "matched_keywords": matched_keywords,
         "partial_keywords": partial_keywords,
         "missing_keywords": missing_keywords,
+        "stuffed_keywords": stuffed_keywords,
         "cliche_hits": cliche_hits,
+        "offending_phrases": offending_phrases,
         "placeholders_found": placeholders,
         "audit_issues": audit_issues,
     }

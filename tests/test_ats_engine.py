@@ -139,3 +139,141 @@ def test_detect_ats_platform_profile():
 
     naukri_profile = detect_ats_platform_profile("Posted on Naukri for Bengaluru hybrid operations.")
     assert "Naukri" in naukri_profile["platform"]
+
+
+def test_expanded_taxonomy_covers_data_pm_and_product_roles():
+    jd = (
+        "Seeking a Product & Data Lead with Power BI, SQL, Python, Jira, Confluence, "
+        "Agile, Scrum, stakeholder management, Looker, Snowflake, dbt, A/B testing, OKR, and product analytics."
+    )
+    reqs = extract_jd_requirements(jd)["requirements"]
+    req_keys = {r["key"] for r in reqs}
+    expected = {
+        "power bi", "sql", "python", "jira", "confluence",
+        "agile", "scrum", "stakeholder management",
+        "looker", "snowflake", "dbt", "ab testing", "okr", "product analytics",
+    }
+    assert expected.issubset(req_keys)
+
+
+def test_keyword_stuffing_caps_credit_and_penalizes():
+    jd = "Looking for Python and SQL skills."
+    normal_resume = parse_resume_structure(
+        """# ANITA ROY
+Data Analyst
+anita@example.com | 9876543210 | Bengaluru
+
+## SUMMARY
+Data Analyst working with Python and SQL.
+
+## EXPERIENCE
+Analyst | DataCo
+01/2022 - Present | Bengaluru
+- Built Python pipelines and SQL reports cutting runtime by 20%.
+
+## SKILLS
+Python, SQL
+
+## EDUCATION
+B.Sc — 2020
+"""
+    )
+    stuffed_resume = parse_resume_structure(
+        """# ANITA ROY
+Data Analyst
+anita@example.com | 9876543210 | Bengaluru
+
+## SUMMARY
+Data Analyst working with Python, Python, Python, Python, Python, Python, Python, and SQL.
+
+## EXPERIENCE
+Analyst | DataCo
+01/2022 - Present | Bengaluru
+- Built Python pipelines and Python scripts with Python automation and SQL reports cutting runtime by 20%.
+
+## SKILLS
+Python, SQL
+
+## EDUCATION
+B.Sc — 2020
+"""
+    )
+
+    normal_eval = evaluate_resume_against_jd(normal_resume, jd, "Data Analyst")
+    stuffed_eval = evaluate_resume_against_jd(stuffed_resume, jd, "Data Analyst")
+
+    python_entry = next(k for k in stuffed_eval["matched_keywords"] if k["key"] == "python")
+    assert python_entry["resume_mentions"] > 3
+    assert python_entry["credited_mentions"] == 3
+    assert python_entry["stuffed"] is True
+    assert any(k["key"] == "python" for k in stuffed_eval["stuffed_keywords"])
+    assert stuffed_eval["sub_scores"]["Keyword & Hard Skills Match (40%)"] <= normal_eval["sub_scores"]["Keyword & Hard Skills Match (40%)"]
+
+
+def test_human_voice_flags_expanded_ai_phrases_and_passive_voice():
+    jd = "Project Manager with Jira and Agile."
+    robotic_resume = parse_resume_structure(
+        """# VIKRAM SEN
+Project Manager
+vikram@example.com | 9876543210 | Bengaluru
+
+## SUMMARY
+Dynamic professional with a proven track record who orchestrated cutting-edge delivery.
+
+## EXPERIENCE
+PM | BuildCorp
+01/2022 - Present | Bengaluru
+- Was tasked with Jira sprint tracking and was built by cross-functional squads.
+
+## SKILLS
+Jira, Agile
+
+## EDUCATION
+MBA — 2020
+"""
+    )
+    result = evaluate_resume_against_jd(robotic_resume, jd, "Project Manager")
+    phrases_lower = {p.lower() for p in result["offending_phrases"]}
+
+    assert "orchestrated" in phrases_lower
+    assert "cutting-edge" in phrases_lower
+    assert "was tasked with" in phrases_lower
+    assert "proven track record" in phrases_lower
+    assert result["sub_scores"]["Human Voice & Active Tone (15%)"] < 100
+
+
+def test_score_breakdown_explains_each_pillar_and_preserves_keys():
+    jd = "Data Analyst with Power BI, SQL, and Python."
+    resume = parse_resume_structure(
+        """# MEERA IYER
+Graphic Designer
+meera@example.com | 9876543210 | Bengaluru
+
+## SUMMARY
+Spearheaded creative campaigns.
+
+## EXPERIENCE
+Designer | MediaCo
+01/2023 - Present | Bengaluru
+- Created visual assets.
+"""
+    )
+    result = evaluate_resume_against_jd(resume, jd, "Data Analyst")
+
+    expected_pillars = [
+        "Keyword & Hard Skills Match (40%)",
+        "Role & Headline Alignment (20%)",
+        "Quantified Impact & Metrics (15%)",
+        "Human Voice & Active Tone (15%)",
+        "ATS Parseability & Hygiene (10%)",
+    ]
+    assert list(result["sub_scores"].keys()) == expected_pillars
+    assert list(result["score_breakdown"].keys()) == expected_pillars
+
+    for pillar in expected_pillars:
+        info = result["score_breakdown"][pillar]
+        assert info["score"] == result["sub_scores"][pillar]
+        assert info["points_lost"] == 100 - info["score"]
+        assert isinstance(info["what_lost_points"], str) and info["what_lost_points"]
+        assert isinstance(info["what_to_fix"], str) and info["what_to_fix"]
+
