@@ -1,6 +1,10 @@
 __pycache__/
 *.pyc
 .env
+.venv/
+venv/
+.pytest_cache/
 output/
+output/*.docx
 .DS_Store
 stitch_ats_resume_optimizer.zip
