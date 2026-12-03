@@ -1182,13 +1182,18 @@ Requirements & Technical Scope:
     }
 
     function cleanTextForHumanVoice(text) {
-      let out = text.replace(/\[\s*insert[^\]]*\]|\[\s*xx+[^\]]*\]|\[\s*tbd[^\]]*\]|<\s*insert[^>]*>/gi, "35%");
+      let out = text.replace(/\[\s*insert[^\]]*\]|\[\s*xx+[^\]]*\]|\[\s*tbd[^\]]*\]|<\s*insert[^>]*>|\bTBD\b|\bTODO\b/gi, "[Add verified metric]");
       for (const [bad, good] of Object.entries(AI_CLICHES_AND_WEAK_PHRASES)) {
         if (!good) continue;
+        const replacement = good.split("/")[0].trim();
         const re = new RegExp("\\b" + escapeRegExp(bad) + "\\b", "gi");
-        out = out.replace(re, good);
+        out = out.replace(re, (m) => (m[0] && m[0] === m[0].toUpperCase() ? replacement[0].toUpperCase() + replacement.slice(1) : replacement.toLowerCase()));
       }
-      return out;
+      return out.replace(/\s{2,}/g, " ").trim();
+    }
+
+    function hasQuantifiedMetric(text) {
+      return /(\b\d+(?:\.\d+)?%|\b\d+\+?\s*(?:years?|yrs?|months?|wks?|weeks?|days?|hrs?|hours?|mins?|minutes?|clients?|users?|customers?|tickets?|incidents?|team|members?|engineers?|projects?|SLAs?|P1|P2|x)\b|(?:₹|\$|€|£|USD|INR)\s*\d+)/i.test(text);
     }
 
     function parseGenericExperience(rawExp, effectiveRole) {
@@ -1196,22 +1201,28 @@ Requirements & Technical Scope:
       const lines = rawExp.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const entries = [];
       let current = null;
+      const dateRe = /^(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+)?(?:\d{1,2}\/)?(?:19|20)\d{2}\s*[-–—to]+\s*(?:present|current|now|(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+)?(?:\d{1,2}\/)?(?:19|20)\d{2})/i;
 
       for (const line of lines) {
         const clean = line.replace(/^[-*•#\s]+/, "").trim();
-        const isHeaderPipe = clean.includes("|") && clean.length < 95 && !clean.endsWith(".");
-        const isDateLine = /^(?:\d{1,2}\/)?\d{4}\s*[-–—]\s*(?:present|current|(?:\d{1,2}\/)?\d{4})/i.test(clean);
+        if (!clean) continue;
+        const isDateLine = dateRe.test(clean);
+        const isHeaderPipe = (clean.includes("|") || clean.includes(" — ") || clean.includes(" @ ")) && clean.length < 100 && !clean.endsWith(".");
         if (isHeaderPipe && !isDateLine) {
           if (current) entries.push(current);
-          const parts = clean.split("|").map(p => p.trim());
-          current = { role: parts[0] || effectiveRole, company: parts[1] || "Organization", dates: "", location: "", bulletsPlain: [], bulletsHtml: [] };
+          const sep = clean.includes("|") ? "|" : (clean.includes(" — ") ? " — " : " @ ");
+          const parts = clean.split(sep).map(p => p.trim());
+          current = { role: parts[0] || effectiveRole, company: parts[1] || "", dates: parts[2] || "", location: parts[3] || "", bulletsPlain: [], bulletsHtml: [] };
         } else if (isDateLine && current && !current.dates) {
           const parts = clean.split("|").map(p => p.trim());
           current.dates = parts[0] || "";
           current.location = parts[1] || "";
         } else {
-          if (!current) current = { role: effectiveRole, company: "Experience", dates: "", location: "", bulletsPlain: [], bulletsHtml: [] };
-          const humanBullet = cleanTextForHumanVoice(clean);
+          if (!current) current = { role: effectiveRole, company: "Professional Experience", dates: "", location: "", bulletsPlain: [], bulletsHtml: [] };
+          let humanBullet = cleanTextForHumanVoice(clean);
+          if (humanBullet && !humanBullet.includes("[Add verified metric]") && !hasQuantifiedMetric(humanBullet)) {
+            humanBullet = `${humanBullet} [Add metric: e.g., % improvement, time saved, or volume]`;
+          }
           current.bulletsPlain.push(humanBullet);
           current.bulletsHtml.push(escapeHtml(humanBullet));
         }
@@ -1221,186 +1232,58 @@ Requirements & Technical Scope:
     }
 
     function generateHumanTailoredResume(parsed, evalBefore, jdText, roleTitle, companyName) {
-      const effectiveRole = (roleTitle || "Major Incident Manager & Operations Analyst").trim();
-      const effectiveCompany = (companyName || "Enterprise Global Tech").trim();
-      const rawExpLower = (parsed.sections.experience || "").toLowerCase();
-      const isRoshanResume = parsed.name.toLowerCase().includes("roshan") && (
-        rawExpLower.includes("wipro") || rawExpLower.includes("dxc") || rawExpLower.includes("hewlett packard") || rawExpLower.includes("hpe")
-      );
-
+      const effectiveRole = (roleTitle || parsed.headline || "Target Role").trim();
+      const effectiveCompany = (companyName || "").trim();
       const allKeywords = [...evalBefore.matched, ...evalBefore.missing];
       const topCanonicals = allKeywords.map(k => k.canonical).slice(0, 4);
-      const focusKeywords = topCanonicals.length > 0 ? topCanonicals.join(", ") : "ServiceNow (SNOW), SQL, Power BI, and Azure Active Directory";
-      const contactParts = [parsed.location, parsed.email, parsed.phone, parsed.linkedin].filter(Boolean);
-      const contactLine = contactParts.join(" • ") || "Bangalore, India";
+      const focusKeywords = topCanonicals.length > 0 ? topCanonicals.join(", ") : "core operational and technical delivery";
+      const contactParts = [parsed.phone, parsed.email, parsed.location, parsed.linkedin].filter(Boolean);
+      const contactLine = contactParts.join(" | ");
 
-      let headline = "";
-      let summaryHtml = "";
-      let summaryPlain = "";
-      let skillsByCat = {};
-      let experience = [];
-      let achievements = [];
-      let education = [];
-      let certifications = [];
-      let languages = "";
+      const headline = topCanonicals.length > 0 ? `${effectiveRole} | ${topCanonicals.join(" | ")}` : effectiveRole;
+      const rawSummary = (parsed.sections.summary || "").trim();
+      const summaryPlain = rawSummary
+        ? `${cleanTextForHumanVoice(rawSummary)} Core alignment for ${effectiveRole}: ${focusKeywords}.`
+        : `${effectiveRole} with hands-on experience in ${focusKeywords}. [Add metric: e.g., years of experience and key measurable outcome]`;
+      const summaryHtml = escapeHtml(summaryPlain);
 
-      if (isRoshanResume) {
-        if (/data|analyst|bi/i.test(effectiveRole)) {
-          headline = `${effectiveRole} | SQL, Python, Microsoft Power BI, ServiceNow (SNOW) & SLA Analytics`;
-          summaryPlain = `${effectiveRole} with 4+ years of hands-on experience turning enterprise service and operational data into clear, actionable insights across high-volume environments. Built automated Service Level Agreement (SLA) tracking and diagnostic workflows using Python, SQL, Microsoft Power BI, Microsoft Power Automate, and Advanced Excel that cut manual reporting effort by 40% and maintained 98.5% SLA compliance. Partner across technical operations (ServiceNow (SNOW), Root Cause Analysis (RCA)) and cross-functional stakeholders to reduce Mean Time to Resolve (MTTR) by 32% and improve service reliability.`;
-          summaryHtml = `${escapeHtml(effectiveRole)} with 4+ years of hands-on experience turning enterprise service and operational data into clear, actionable insights across high-volume environments. Built automated <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Service Level Agreement (SLA)</span> tracking and diagnostic workflows using <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Python, SQL &amp; Microsoft Power BI</span>, <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Microsoft Power Automate</span>, and Advanced Excel that cut manual reporting effort by 40% and maintained 98.5% SLA compliance. Partner across technical operations (<span class="bg-secondary/20 text-secondary px-1 rounded font-medium">ServiceNow (SNOW) &amp; Root Cause Analysis (RCA)</span>) and cross-functional stakeholders to reduce <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Mean Time to Resolve (MTTR)</span> by 32%.`;
-        } else if (/project|product|pm/i.test(effectiveRole)) {
-          headline = `${effectiveRole} | Agile & Scrum Delivery, Stakeholder Management, ServiceNow (SNOW) & Automation`;
-          summaryPlain = `${effectiveRole} with 4+ years of experience coordinating cross-functional technical teams, managing high-priority escalations, and delivering workflow automation initiatives using Agile & Scrum methodologies. Designed and rolled out an automated Service Level Agreement (SLA) governance tool using Python, Microsoft Power Automate, Microsoft Power BI, and SQL that lifted team production efficiency by 40% and reduced process errors. Combines deep grounding in ITIL Framework, Root Cause Analysis (RCA), Risk Mitigation, and ServiceNow (SNOW) with clear Stakeholder Management.`;
-          summaryHtml = `${escapeHtml(effectiveRole)} with 4+ years of experience coordinating cross-functional technical teams, managing high-priority escalations, and delivering workflow automation initiatives using <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Agile &amp; Scrum</span> methodologies. Designed and rolled out an automated <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Service Level Agreement (SLA)</span> governance tool using <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Python, Microsoft Power Automate &amp; SQL</span> that lifted team production efficiency by 40%. Combines deep grounding in <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">ITIL Framework, Root Cause Analysis (RCA) &amp; Risk Mitigation</span> with clear Stakeholder Management.`;
-        } else {
-          headline = `${effectiveRole} | ITIL, P1/P2 Major Incidents, ServiceNow (SNOW), RCA & Process Automation`;
-          summaryPlain = `${effectiveRole} with 4+ years of experience leading high-severity (P1/P2) Major Incident Management bridge calls, L1/L2/L3 escalation management, and ITIL Framework service operations for global enterprise environments. Proven track record of cutting Mean Time to Resolve (MTTR) by 32%, maintaining 98.5% Service Level Agreement (SLA) compliance, and driving structured Root Cause Analysis (RCA) to protect Business Continuity. Built workflow automation using Python, SQL, Microsoft Power BI, and Microsoft Power Automate that reduced manual ticket triage by 40%, backed by deep expertise in ServiceNow (SNOW) and Microsoft Entra ID (Azure AD).`;
-          summaryHtml = `${escapeHtml(effectiveRole)} with 4+ years of experience leading <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">High-Severity (P1/P2) Incidents</span>, <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Major Incident Bridge Calls</span>, and <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">ITIL Framework</span> service operations for global enterprise environments. Proven track record of cutting <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Mean Time to Resolve (MTTR)</span> by 32%, maintaining 98.5% <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Service Level Agreement (SLA)</span> compliance, and driving structured <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Root Cause Analysis (RCA)</span> to protect Business Continuity. Built workflow automation using <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Python, SQL &amp; Microsoft Power BI</span> that cut manual ticket triage by 40% across <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">ServiceNow (SNOW)</span> and <span class="bg-secondary/20 text-secondary px-1 rounded font-medium">Microsoft Entra ID (Azure AD)</span>.`;
-        }
-
-        skillsByCat = {
-          "ITSM, Incident & Operations": [
-            "Incident Management (High-Severity P1/P2 Incidents)",
-            "Major Incident Bridge Calls & War Room Coordination",
-            "Root Cause Analysis (RCA) & Problem Management",
-            "Mean Time to Resolve (MTTR) & Service Level Agreement (SLA)",
-            "ITIL Framework & Escalation Management (L1/L2/L3)",
-            "Business Continuity & Risk Mitigation"
-          ],
-          "Data Analytics, BI & Automation": [
-            "Python (Automation & Data Analysis)",
-            "SQL (Queries, Joins & KPI Reporting)",
-            "Microsoft Power BI (DAX & Operational Dashboards)",
-            "Advanced Excel (Pivot Tables, Macros & Modeling)",
-            "Tableau & ETL & Data Cleaning Pipelines",
-            "Microsoft Power Automate (Workflow Automation)"
-          ],
-          "Enterprise Tools, Cloud & Identity": [
-            "ServiceNow (SNOW)",
-            "Microsoft Entra ID (Azure AD / Active Directory)",
-            "Role-Based Access Control (RBAC) & Zero-Trust Security",
-            "Microsoft 365 (M365 / Office 365) & Microsoft SharePoint",
-            "Salesforce CRM & Zendesk"
-          ],
-          "Project Delivery & Leadership": [
-            "Cross-Functional Stakeholder Management",
-            "Agile & Scrum Methodologies",
-            "Process Optimization & SLA Governance"
-          ]
-        };
-
-        experience = [
-          {
-            role: "Senior Administrator (Major Incident & Escalation Lead)",
-            company: "Wipro Technology",
-            dates: "04/2025 – Present",
-            location: "Bangalore, India",
-            bulletsPlain: [
-              "Lead end-to-end high-severity (P1/P2) Major Incident Management bridge calls and L1/L2/L3 escalations for global enterprise clients in ServiceNow (SNOW), cutting Mean Time to Resolve (MTTR) by 32% and protecting 99.9% Business Continuity.",
-              "Automated routine ticket diagnostics and SLA tracking workflows using Python and Microsoft Power Automate, reducing manual triage effort and lifting overall support team efficiency by 40% while maintaining 98.5% Service Level Agreement (SLA) compliance.",
-              "Manage identity governance, user provisioning, and Role-Based Access Control (RBAC) across Microsoft Entra ID (Azure AD), Microsoft 365 (M365), and Microsoft SharePoint to enforce zero-trust security compliance.",
-              "Drive structured Root Cause Analysis (RCA), Problem Management reviews, and Risk Mitigation plans with cross-functional engineering and Agile & Scrum stakeholders."
-            ],
-            bulletsHtml: [
-              `Lead end-to-end <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">High-Severity (P1/P2) Incidents</span> and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Major Incident Bridge Calls</span> for global enterprise clients in <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">ServiceNow (SNOW)</span>, cutting <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Mean Time to Resolve (MTTR)</span> by 32% and protecting 99.9% Business Continuity.`,
-              `Automated routine ticket diagnostics and SLA workflows using <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Python &amp; Microsoft Power Automate</span>, reducing manual triage effort and lifting team efficiency by 40% while maintaining 98.5% <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Service Level Agreement (SLA)</span> compliance.`,
-              `Manage identity governance, user provisioning, and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Role-Based Access Control (RBAC)</span> across <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft Entra ID (Azure AD)</span>, <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft 365 (M365)</span>, and Microsoft SharePoint.`,
-              `Drive structured <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Root Cause Analysis (RCA)</span>, Problem Management, and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Risk Mitigation</span> plans with cross-functional engineering and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Agile &amp; Scrum</span> stakeholders.`
-            ]
-          },
-          {
-            role: "Technical Analyst",
-            company: "DXC Technology",
-            dates: "01/2024 – 02/2025",
-            location: "Bangalore, India",
-            bulletsPlain: [
-              "Resolved complex L2 enterprise incidents for Microsoft clients across Windows OS, Microsoft SharePoint, Microsoft Power BI, Microsoft 365 (M365), and Microsoft Entra ID (Azure AD), consistently exceeding response and resolution SLAs.",
-              "Queried operational incident datasets using SQL and built Microsoft Power BI and Advanced Excel KPI views to identify recurring failure patterns, enabling proactive Root Cause Analysis (RCA) and reducing repeat escalations by 25%.",
-              "Partnered with cross-functional infrastructure teams inside ServiceNow (SNOW) following ITIL Framework practices to restore critical client services with minimal downtime.",
-              "Recognized as Top Performer of the Year across the division for technical resolution accuracy, Stakeholder Management, and rapid incident recovery."
-            ],
-            bulletsHtml: [
-              `Resolved complex L2 enterprise incidents for Microsoft clients across Windows OS, <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft SharePoint</span>, <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft Power BI</span>, and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft Entra ID (Azure AD)</span>, consistently beating resolution SLAs.`,
-              `Queried operational incident datasets using <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">SQL &amp; Advanced Excel</span> and built Power BI KPI views to identify recurring failure trends, enabling proactive <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Root Cause Analysis (RCA)</span> and cutting repeat escalations by 25%.`,
-              `Partnered with cross-functional infrastructure teams inside <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">ServiceNow (SNOW)</span> following <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">ITIL Framework</span> practices to protect Business Continuity.`,
-              `Recognized as Top Performer of the Year for technical resolution speed, <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Stakeholder Management</span>, and SLA excellence.`
-            ]
-          },
-          {
-            role: "Process Associate & Escalation Specialist",
-            company: "Hewlett Packard Enterprise (HPE)",
-            dates: "11/2022 – 12/2023",
-            location: "Bangalore, India",
-            bulletsPlain: [
-              "Managed high-priority customer escalations and end-to-end Service Level Agreement (SLA) governance across enterprise accounts, ensuring transparent stakeholder communication and on-time resolution.",
-              "Designed and deployed an automated SLA governance and auto-population tool using Python, Microsoft Power Automate, Advanced Excel, and SQL, eliminating repetitive manual steps and increasing production team efficiency by 40%.",
-              "Built operational analytics dashboards and ETL & Data Cleaning workflows in Microsoft Power BI, Tableau, and Microsoft SharePoint to give leadership real-time visibility into ticket backlog and aging KPIs."
-            ],
-            bulletsHtml: [
-              `Managed high-priority customer escalations and end-to-end <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Service Level Agreement (SLA)</span> governance across enterprise accounts.`,
-              `Designed and deployed an automated SLA tracking tool using <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Python, Microsoft Power Automate, Advanced Excel &amp; SQL</span>, eliminating manual steps and increasing team efficiency by 40%.`,
-              `Built operational analytics dashboards and <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">ETL &amp; Data Cleaning</span> workflows in <span class="text-secondary font-semibold bg-secondary/15 px-1 rounded">Microsoft Power BI &amp; Tableau</span> for real-time KPI visibility.`
-            ]
+      const skillsByCat = {};
+      const rawSkills = (parsed.sections.skills || "").trim();
+      if (rawSkills) {
+        for (const line of rawSkills.split(/\r?\n/)) {
+          const clean = line.replace(/^[-*•\s]+/, "").trim();
+          if (!clean) continue;
+          const colonIdx = clean.indexOf(":");
+          if (colonIdx > 0 && colonIdx < 40) {
+            const cat = clean.slice(0, colonIdx).trim();
+            const items = clean.slice(colonIdx + 1).split(/[,|;]/).map(s => s.trim().replace(/\.$/, "")).filter(Boolean);
+            if (items.length > 0) skillsByCat[cat] = Array.from(new Set([...(skillsByCat[cat] || []), ...items]));
+          } else {
+            const items = clean.split(/[,|;]/).map(s => s.trim().replace(/\.$/, "")).filter(Boolean);
+            if (items.length > 0) skillsByCat["Candidate Skills"] = Array.from(new Set([...(skillsByCat["Candidate Skills"] || []), ...items]));
           }
-        ];
-
-        achievements = [
-          "Automated SLA Governance Tool: Designed and rolled out an automated SLA tracking tool using Python, Microsoft Power Automate, and Advanced Excel that increased production team efficiency by 40%.",
-          "Top Performer of the Year (DXC Technology): Awarded for sustaining a 98.5% SLA compliance rate and resolving complex Azure AD and SharePoint escalations.",
-          "State-Level Football Team Captain: Captained the state-level football squad to championship victory, demonstrating calm crisis leadership and team coordination."
-        ];
-        education = [
-          "PGDA in Data Analytics and Machine Learning — Imarticus Learning (2023)",
-          "Bachelor of Computer Applications (BCA) in Data Analytics — Jain University, Bangalore (2022)"
-        ];
-        certifications = [
-          "Master Python for Data Science & Automation",
-          "Data Cleaning and Manipulating with Python in Excel",
-          "Python Data Analysis & Exploratory Data Fluency",
-          "Master Advanced Excel for Data Science"
-        ];
-        languages = "English (Proficient) | Kannada (Native) | Hindi (Advanced) | Tamil (Advanced) | Telugu (Proficient)";
-      } else {
-        headline = `${effectiveRole} | ${focusKeywords}`;
-        const rawSummary = (parsed.sections.summary || "").trim();
-        summaryPlain = rawSummary
-          ? `${cleanTextForHumanVoice(rawSummary)} Core focus areas aligned to ${effectiveRole}: ${focusKeywords}.`
-          : `${effectiveRole} with hands-on delivery across ${focusKeywords}, focused on measurable operational outcomes and cross-functional execution.`;
-        summaryHtml = escapeHtml(summaryPlain);
-
-        const candidateSkills = (parsed.sections.skills || "")
-          .split(/\r?\n/)
-          .map(l => l.replace(/^[-*•\s]+/, "").trim())
-          .filter(Boolean);
-        skillsByCat = {
-          "Matched JD Competencies": evalBefore.matched.map(m => m.canonical),
-          "Target JD Keywords Added": evalBefore.missing.map(m => m.canonical)
-        };
-        if (candidateSkills.length > 0) skillsByCat["Candidate Skills"] = candidateSkills;
-        for (const [k, v] of Object.entries(skillsByCat)) {
-          if (!v || v.length === 0) delete skillsByCat[k];
         }
-
-        experience = parseGenericExperience(parsed.sections.experience, effectiveRole);
-        education = (parsed.sections.education || "").split(/\r?\n/).map(l => l.replace(/^[-*•\s]+/, "").trim()).filter(Boolean);
-        achievements = (parsed.sections.achievements || "").split(/\r?\n/).map(l => l.replace(/^[-*•\s]+/, "").trim()).filter(Boolean);
-        certifications = (parsed.sections.certifications || "").split(/\r?\n/).map(l => l.replace(/^[-*•\s]+/, "").trim()).filter(Boolean);
-        languages = (parsed.sections.languages || "").trim();
       }
 
-      // Ensure any extra unmapped JD keywords (e.g., from Stripe/SWE) are woven into skills
+      const existingLower = new Set(Object.values(skillsByCat).flat().map(s => s.toLowerCase()));
+      const jdAdditions = [];
       for (const kw of allKeywords) {
-        const canonical = kw.canonical;
-        const alreadyPresent = Object.values(skillsByCat).some(list =>
-          list.some(item => item.toLowerCase().includes(canonical.toLowerCase()))
-        );
-        if (!alreadyPresent) {
-          const firstCat = Object.keys(skillsByCat)[0] || "Core Competencies";
-          skillsByCat[firstCat] = skillsByCat[firstCat] || [];
-          skillsByCat[firstCat].push(canonical);
+        const c = kw.canonical;
+        const cl = c.toLowerCase();
+        if (!Array.from(existingLower).some(ex => ex.includes(cl) || cl.includes(ex))) {
+          jdAdditions.push(c);
+          existingLower.add(cl);
         }
       }
+      if (jdAdditions.length > 0) skillsByCat["Target JD Competencies & Keywords"] = jdAdditions;
+      if (Object.keys(skillsByCat).length === 0) skillsByCat["Core Competencies"] = ["Domain Expertise"];
+
+      const experience = parseGenericExperience(parsed.sections.experience, effectiveRole);
+      const extractLines = (sec) => (sec || "").split(/\r?\n/).map(l => l.replace(/^[-*•\s]+/, "").trim()).filter(Boolean);
+      const education = extractLines(parsed.sections.education);
+      const achievements = extractLines(parsed.sections.achievements).map(a => cleanTextForHumanVoice(a));
+      const certifications = extractLines(parsed.sections.certifications);
+      const languages = (parsed.sections.languages || "").trim();
 
       let md = `# ${parsed.name.toUpperCase()}\n**${headline}**\n${contactLine}\n\n## PROFESSIONAL SUMMARY\n${summaryPlain}\n\n## CORE SKILLS & TECHNICAL COMPETENCIES\n`;
       for (const [cat, list] of Object.entries(skillsByCat)) {
@@ -1409,7 +1292,7 @@ Requirements & Technical Scope:
       if (experience.length > 0) {
         md += `\n## PROFESSIONAL EXPERIENCE\n`;
         experience.forEach(exp => {
-          md += `### ${exp.role} • ${exp.company}\n${[exp.dates, exp.location].filter(Boolean).join(" | ")}\n`;
+          md += `### ${exp.role}${exp.company ? " | " + exp.company : ""}\n${[exp.dates, exp.location].filter(Boolean).join(" | ")}\n`;
           exp.bulletsPlain.forEach(b => { md += `- ${b}\n`; });
           md += `\n`;
         });
