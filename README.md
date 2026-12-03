@@ -144,3 +144,12 @@ Generates and returns a styled, single-column `.docx` binary (`application/vnd.o
 - **Scanned Image PDFs**: PDFs without an embedded selectable text layer (image-only scans) cannot be parsed reliably without external OCR.
 - **ATS Simulation Scope**: Scoring models common enterprise ATS rules (Workday, Taleo, Greenhouse, Lever) based on public parsing patterns and keyword/structure heuristics; individual employer configurations may vary.
 - **Local Server Binding**: `server.py` binds to `127.0.0.1:8080` for local use only and does not include authentication or HTTPS for public hosting.
+
+## Running Tests
+
+Install development dependencies and run the test suite with `pytest`:
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
