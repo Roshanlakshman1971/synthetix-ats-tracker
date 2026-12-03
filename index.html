@@ -1488,11 +1488,174 @@ Requirements & Technical Scope:
       updatePrintableSheet(state.currentTailoredData);
     }
 
-    function renderWorkspace() {
-      const parsed = parseSourceResume(state.rawResumeText, state.fileMeta);
+    function normalizeBackendParsed(bp, rawText, fileMeta) {
+      if (!bp) return parseSourceResume(rawText, fileMeta);
+      const contact = bp.contact || {};
+      return {
+        name: bp.candidate_name || "Candidate",
+        headline: bp.target_headline || "",
+        email: contact.email || "",
+        phone: contact.phone || "",
+        location: contact.location || "Bangalore, India",
+        linkedin: contact.linkedin || "",
+        words: bp.word_count || rawText.trim().split(/\s+/).filter(Boolean).length,
+        sections: bp.sections || {},
+        placeholders: bp.placeholders_found || [],
+        clicheHits: [],
+        quantifiedBulletsCount: bp.quantified_bullets_count || 0,
+        metricCount: bp.quantified_bullets_count || 0,
+        auditIssues: bp.audit_issues || [],
+        fileMeta: bp.file_meta || fileMeta,
+        rawText: bp.raw_text || rawText
+      };
+    }
+
+    function normalizeBackendEval(be) {
+      if (!be) return null;
+      const ss = be.sub_scores || {};
+      const kw = ss["Keyword & Hard Skills Match (40%)"] ?? 75;
+      const role = ss["Role & Headline Alignment (20%)"] ?? 60;
+      const impact = ss["Quantified Impact & Metrics (15%)"] ?? 50;
+      const human = ss["Human Voice & Active Tone (15%)"] ?? 80;
+      const fmt = ss["ATS Parseability & Hygiene (10%)"] ?? 80;
+      const mapKw = (k) => ({
+        key: k.key || k.canonical,
+        canonical: k.canonical,
+        aliases: k.aliases || [],
+        category: k.category || "Core Competencies",
+        jdMentions: k.jd_mentions || 1,
+        priority: k.priority || "High",
+        fullAcronymMatch: k.status ? k.status.includes("Exact") : true
+      });
+      const matched = (be.matched_keywords || []).map(mapKw);
+      const missing = (be.missing_keywords || []).map(mapKw);
+      return {
+        overall: be.overall_score ?? 0,
+        platform: (be.ats_profile && be.ats_profile.platform) || "Enterprise Hybrid ATS",
+        matched,
+        missing,
+        totalTracked: matched.length + missing.length,
+        subScores: { kw, role, fmt, impact, human },
+        scoreBreakdown: be.score_breakdown || null,
+        offendingPhrases: be.offending_phrases || [],
+        stuffedKeywords: be.stuffed_keywords || []
+      };
+    }
+
+    function normalizeBackendTailored(bt, roleTitle, companyName) {
+      if (!bt) return null;
+      const expList = (bt.experience || []).map(e => {
+        const bullets = e.bullets || e.bulletsPlain || [];
+        return {
+          role: e.role || "",
+          company: e.company || "",
+          dates: e.dates || "",
+          location: e.location || "",
+          bulletsPlain: bullets,
+          bulletsHtml: bullets.map(b => escapeHtml(b))
+        };
+      });
+      return {
+        name: (bt.name || "Candidate").toUpperCase(),
+        headline: bt.headline || "",
+        contact_line: bt.contact_line || "",
+        summary: bt.summary || "",
+        summaryHtml: escapeHtml(bt.summary || ""),
+        core_skills: bt.core_skills || {},
+        experience: expList,
+        achievements: bt.achievements || [],
+        education: bt.education || [],
+        certifications: bt.certifications || [],
+        languages: bt.languages || "",
+        markdown: bt.markdown_text || bt.markdown || "",
+        effectiveRole: roleTitle,
+        effectiveCompany: companyName
+      };
+    }
+
+    function setLoadingState(isLoading) {
+      const badge = document.getElementById("engineStatusBadge");
+      const btn = document.getElementById("simulateScanBtn");
+      if (badge) {
+        badge.textContent = isLoading ? "Analyzing via Server..." : (state.lastMode === "api" ? "Server Engine Connected" : "Offline Engine Ready");
+      }
+      if (btn) {
+        btn.disabled = isLoading;
+        btn.classList.toggle("opacity-75", isLoading);
+      }
+    }
+
+    async function renderWorkspace() {
       const jdText = document.getElementById("targetJdArea").value || "";
       const roleTitle = document.getElementById("roleTitleInput").value || "Major Incident Manager";
       const companyName = document.getElementById("companyNameInput").value || "Enterprise Global Tech";
+
+      let parsed = null;
+      let evalBefore = null;
+      let tailored = null;
+      let evalAfter = null;
+
+      if (window.location.protocol.startsWith("http")) {
+        setLoadingState(true);
+        try {
+          const analyzeResp = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              resume_text: state.rawResumeText,
+              jd_text: jdText,
+              role_title: roleTitle,
+              file_meta: state.fileMeta
+            })
+          });
+          if (!analyzeResp.ok) throw new Error(`Analyze HTTP ${analyzeResp.status}`);
+          const analyzeData = await analyzeResp.json();
+
+          const rewriteResp = await fetch("/api/rewrite", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              resume_text: state.rawResumeText,
+              jd_text: jdText,
+              role_title: roleTitle,
+              company_name: companyName,
+              file_meta: state.fileMeta
+            })
+          });
+          if (!rewriteResp.ok) throw new Error(`Rewrite HTTP ${rewriteResp.status}`);
+          const rewriteData = await rewriteResp.json();
+
+          parsed = normalizeBackendParsed(analyzeData.parsed || rewriteData.parsed, state.rawResumeText, state.fileMeta);
+          evalBefore = normalizeBackendEval(analyzeData.evaluation || rewriteData.eval_before);
+          if (rewriteData.eval_before && rewriteData.eval_before.cliche_hits) {
+            parsed.clicheHits = rewriteData.eval_before.cliche_hits;
+          }
+          tailored = normalizeBackendTailored(rewriteData.tailored, roleTitle, companyName);
+          evalAfter = normalizeBackendEval(rewriteData.eval_after);
+          state.lastMode = "api";
+        } catch (apiErr) {
+          state.lastMode = "offline";
+          parsed = null;
+        } finally {
+          setLoadingState(false);
+        }
+      }
+
+      if (!parsed || !evalBefore || !tailored || !evalAfter) {
+        try {
+          parsed = parseSourceResume(state.rawResumeText, state.fileMeta);
+          evalBefore = evaluateATS(parsed, jdText, roleTitle, false);
+          tailored = generateHumanTailoredResume(parsed, evalBefore, jdText, roleTitle, companyName);
+          const tailoredParsed = parseSourceResume(tailored.markdown, { fileType: "DOCX", parserWarnings: [] });
+          evalAfter = evaluateATS(tailoredParsed, jdText, roleTitle, true);
+          state.lastMode = "offline";
+          setLoadingState(false);
+        } catch (fallbackErr) {
+          setLoadingState(false);
+          showToast("Error: Could not analyze resume via server or offline engine. Please check your input text.");
+          return;
+        }
+      }
 
       document.getElementById("activeTargetRoleLabel").textContent = `${roleTitle} @ ${companyName}`;
       document.getElementById("sidebarCandidateLabel").textContent = `Candidate: ${parsed.name}`;
@@ -1519,11 +1682,6 @@ Requirements & Technical Scope:
         [Headline]: ${escapeHtml(parsed.headline || "Not detected")} (${parsed.quantifiedBulletsCount} quantified bullets, ${parsed.metricCount} metrics)<br/>
         ${blockerLine}${clicheLine}${parserWarnLine}
       `;
-
-      const evalBefore = evaluateATS(parsed, jdText, roleTitle, false);
-      const tailored = generateHumanTailoredResume(parsed, evalBefore, jdText, roleTitle, companyName);
-      const tailoredParsed = parseSourceResume(tailored.markdown, { fileType: "DOCX", parserWarnings: [] });
-      const evalAfter = evaluateATS(tailoredParsed, jdText, roleTitle, true);
 
       state.evalBefore = evalBefore;
       state.evalAfter = evalAfter;
@@ -1580,7 +1738,6 @@ Requirements & Technical Scope:
       else if (finalScore >= 80) rankBadge.innerHTML = '<span class="material-symbols-outlined text-[13px]">trending_up</span> Top 15% • Strong Shortlist Tier';
       else rankBadge.innerHTML = '<span class="material-symbols-outlined text-[13px]">tune</span> Competitive • Needs Tuning';
 
-      // Dynamic ATS platform compatibility scores
       const wdPass = Math.min(99, Math.round(evalAfter.subScores.kw * 0.45 + evalAfter.subScores.fmt * 0.35 + evalAfter.subScores.role * 0.20));
       const ghPass = Math.min(99, Math.round(evalAfter.subScores.impact * 0.40 + evalAfter.subScores.kw * 0.35 + evalAfter.subScores.role * 0.25));
       const lvPass = Math.min(99, Math.round(evalAfter.subScores.human * 0.35 + evalAfter.subScores.kw * 0.40 + evalAfter.subScores.fmt * 0.25));
@@ -1665,6 +1822,11 @@ Requirements & Technical Scope:
 
       updatePrintableSheet(tailored);
       renderOptimizationLogTabs(parsed, evalBefore, evalAfter, tailored);
+    }
+
+    function scheduleWorkspaceRender() {
+      clearTimeout(window._renderTimer);
+      window._renderTimer = setTimeout(() => renderWorkspace(), 250);
     }
 
     function renderOptimizationLogTabs(parsed, evalBefore, evalAfter, tailored) {
@@ -2057,11 +2219,11 @@ Requirements & Technical Scope:
       document.getElementById("presetDataBtn").addEventListener("click", () => applyPreset("data"));
       document.getElementById("presetPmBtn").addEventListener("click", () => applyPreset("pm"));
 
-      document.getElementById("targetJdArea").addEventListener("input", () => renderWorkspace());
-      document.getElementById("roleTitleInput").addEventListener("input", () => renderWorkspace());
-      document.getElementById("companyNameInput").addEventListener("input", () => renderWorkspace());
-      document.getElementById("reanalyzeJobBtn").addEventListener("click", () => {
-        renderWorkspace();
+      document.getElementById("targetJdArea").addEventListener("input", () => scheduleWorkspaceRender());
+      document.getElementById("roleTitleInput").addEventListener("input", () => scheduleWorkspaceRender());
+      document.getElementById("companyNameInput").addEventListener("input", () => scheduleWorkspaceRender());
+      document.getElementById("reanalyzeJobBtn").addEventListener("click", async () => {
+        await renderWorkspace();
         showToast("Parsed job requirements & updated tailored human resume!");
       });
 
@@ -2071,7 +2233,7 @@ Requirements & Technical Scope:
             const text = await navigator.clipboard.readText();
             if (text) {
               document.getElementById("targetJdArea").value = text;
-              renderWorkspace();
+              await renderWorkspace();
               showToast("Pasted Job Description from clipboard & recalculated ATS score!");
               return;
             }
@@ -2082,17 +2244,15 @@ Requirements & Technical Scope:
       });
 
       const simulateScanBtn = document.getElementById("simulateScanBtn");
-      simulateScanBtn.addEventListener("click", () => {
+      simulateScanBtn.addEventListener("click", async () => {
         const originalText = simulateScanBtn.innerHTML;
         simulateScanBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span><span>Running ATS Engine...</span>';
-        simulateScanBtn.classList.add("opacity-75");
-        setTimeout(() => {
-          renderWorkspace();
-          simulateScanBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">done_all</span><span>Simulation Complete</span>';
-          simulateScanBtn.classList.remove("opacity-75");
+        await renderWorkspace();
+        simulateScanBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">done_all</span><span>Simulation Complete</span>';
+        if (state.evalBefore && state.evalAfter) {
           showToast(`ATS Simulation Complete: Score jumped from ${state.evalBefore.overall}% to ${state.evalAfter.overall}%!`);
-          setTimeout(() => { simulateScanBtn.innerHTML = originalText; }, 1800);
-        }, 400);
+        }
+        setTimeout(() => { simulateScanBtn.innerHTML = originalText; }, 1800);
       });
 
       const targetModal = document.getElementById("targetModal");
