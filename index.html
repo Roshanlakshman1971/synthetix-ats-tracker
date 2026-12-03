@@ -477,45 +477,8 @@
                     </div>
                   </div>
 
-                  <!-- Sub-Scores Matrix -->
-                  <div class="sm:col-span-7 flex flex-col gap-space-sm" id="subScoresMatrixContainer">
-                    <div class="flex flex-col gap-1">
-                      <div class="flex justify-between items-center text-on-surface font-label-md text-label-md">
-                        <span>Keyword Density &amp; Hard Tech Matches</span>
-                        <span class="text-secondary font-semibold" id="subScoreKwVal">98%</span>
-                      </div>
-                      <div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
-                        <div class="h-full bg-secondary rounded-full transition-all duration-700" id="subScoreKwBar" style="width:98%"></div>
-                      </div>
-                    </div>
-                    <div class="flex flex-col gap-1">
-                      <div class="flex justify-between items-center text-on-surface font-label-md text-label-md">
-                        <span>Formatting &amp; OCR Engine Parsing</span>
-                        <span class="text-secondary font-semibold" id="subScoreFmtVal">98%</span>
-                      </div>
-                      <div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
-                        <div class="h-full bg-secondary rounded-full transition-all duration-700" id="subScoreFmtBar" style="width:98%"></div>
-                      </div>
-                    </div>
-                    <div class="flex flex-col gap-1">
-                      <div class="flex justify-between items-center text-on-surface font-label-md text-label-md">
-                        <span>Quantified Business Impact (STAR/XYZ)</span>
-                        <span class="text-primary font-semibold" id="subScoreImpactVal">95%</span>
-                      </div>
-                      <div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
-                        <div class="h-full bg-primary rounded-full transition-all duration-700" id="subScoreImpactBar" style="width:95%"></div>
-                      </div>
-                    </div>
-                    <div class="flex flex-col gap-1">
-                      <div class="flex justify-between items-center text-on-surface font-label-md text-label-md">
-                        <span>Human Voice &amp; Role Alignment Signal</span>
-                        <span class="text-tertiary font-semibold" id="subScoreHumanVal">96%</span>
-                      </div>
-                      <div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
-                        <div class="h-full bg-tertiary rounded-full transition-all duration-700" id="subScoreHumanBar" style="width:96%"></div>
-                      </div>
-                    </div>
-                  </div>
+                  <!-- Sub-Scores Matrix (5 Weighted Pillars) -->
+                  <div class="sm:col-span-7 flex flex-col gap-space-sm" id="subScoresMatrixContainer"></div>
                 </div>
 
                 <!-- Enterprise Parser Compatibility Test Badges -->
@@ -1165,6 +1128,64 @@ Requirements & Technical Scope:
       else if (jdLower.includes("taleo") || jdLower.includes("requisition") || jdLower.includes("tl-")) platform = "Oracle Taleo / iCIMS ATS";
       else if (jdLower.includes("stripe") || jdLower.includes("st-")) platform = "Stripe Workday ATS";
 
+      const scoreBreakdown = {
+        "Keyword & Hard Skills Match (40%)": {
+          score: kwScore,
+          weight: "40%",
+          points_lost: Math.max(0, 100 - kwScore),
+          what_lost_points: missing.length > 0
+            ? `Missing ${missing.length} JD keyword(s): ${missing.slice(0, 4).map(m => m.canonical).join(", ")}`
+            : "All tracked JD keywords matched.",
+          what_to_fix: missing.length > 0
+            ? "Add missing verified skills naturally in Summary, Skills, or Experience bullets."
+            : "Maintain exact + acronym pairings."
+        },
+        "Role & Headline Alignment (20%)": {
+          score: roleScore,
+          weight: "20%",
+          points_lost: Math.max(0, 100 - roleScore),
+          what_lost_points: roleScore < 100
+            ? "Target role title terms are only partially reflected in your headline or summary."
+            : "Headline and summary align closely with the target role.",
+          what_to_fix: roleScore < 100
+            ? `Include "${roleTitle || "Target Role"}" in your headline and opening summary.`
+            : "Alignment is strong."
+        },
+        "Quantified Impact & Metrics (15%)": {
+          score: impactScore,
+          weight: "15%",
+          points_lost: Math.max(0, 100 - impactScore),
+          what_lost_points: hasPlaceholders
+            ? `Unfilled placeholder(s) (${parsed.placeholders.join(", ")}) and ${parsed.quantifiedBulletsCount} quantified bullets.`
+            : (parsed.quantifiedBulletsCount < 6 ? `Only ${parsed.quantifiedBulletsCount} quantified bullet(s) detected (target 6+).` : "Strong quantified impact across experience bullets."),
+          what_to_fix: hasPlaceholders
+            ? "Replace all placeholders with real percentages, counts, or SLA metrics."
+            : (impactScore < 100 ? "Add measurable outcomes (%, time saved, volume, SLA) to experience bullets." : "Keep metrics grounded and verifiable.")
+        },
+        "Human Voice & Active Tone (15%)": {
+          score: humanScore,
+          weight: "15%",
+          points_lost: Math.max(0, 100 - humanScore),
+          what_lost_points: parsed.clicheHits.length > 0
+            ? `Detected ${parsed.clicheHits.length} AI/passive phrase(s): ${parsed.clicheHits.map(c => c.phrase).join(", ")}`
+            : (hasPlaceholders ? "Unfilled placeholders reduce human readability." : "Clean, active human tone."),
+          what_to_fix: parsed.clicheHits.length > 0
+            ? "Replace buzzwords with concrete action verbs (Led, Built, Reduced, Resolved)."
+            : "Keep bullets direct and natural."
+        },
+        "ATS Parseability & Hygiene (10%)": {
+          score: fmtScore,
+          weight: "10%",
+          points_lost: Math.max(0, 100 - fmtScore),
+          what_lost_points: parsed.auditIssues.length > 0
+            ? parsed.auditIssues.slice(0, 2).join(" ")
+            : "Clean single-column structure and standard section headings.",
+          what_to_fix: parsed.auditIssues.length > 0
+            ? "Use standard headings, keep contact info in body, and avoid tables."
+            : "No structural changes needed."
+        }
+      };
+
       return {
         overall,
         platform,
@@ -1177,7 +1198,8 @@ Requirements & Technical Scope:
           fmt: fmtScore,
           impact: impactScore,
           human: humanScore
-        }
+        },
+        scoreBreakdown
       };
     }
 
@@ -1634,14 +1656,44 @@ Requirements & Technical Scope:
       document.getElementById("sidebarScoreBar").style.width = `${finalScore}%`;
       document.getElementById("stickyStatusTitle").textContent = `Optimization Ready • Score ${finalScore}/100 (Up from ${beforeScore}/100)`;
 
-      document.getElementById("subScoreKwVal").textContent = `${evalAfter.subScores.kw}%`;
-      document.getElementById("subScoreKwBar").style.width = `${evalAfter.subScores.kw}%`;
-      document.getElementById("subScoreFmtVal").textContent = `${evalAfter.subScores.fmt}%`;
-      document.getElementById("subScoreFmtBar").style.width = `${evalAfter.subScores.fmt}%`;
-      document.getElementById("subScoreImpactVal").textContent = `${evalAfter.subScores.impact}%`;
-      document.getElementById("subScoreImpactBar").style.width = `${evalAfter.subScores.impact}%`;
-      document.getElementById("subScoreHumanVal").textContent = `${evalAfter.subScores.human}%`;
-      document.getElementById("subScoreHumanBar").style.width = `${evalAfter.subScores.human}%`;
+      const pillarConfigs = [
+        { label: "Keywords & Hard Skills (40%)", key: "Keyword & Hard Skills Match (40%)", score: evalAfter.subScores.kw, color: "secondary" },
+        { label: "Role & Headline Alignment (20%)", key: "Role & Headline Alignment (20%)", score: evalAfter.subScores.role, color: "primary" },
+        { label: "Quantified Impact (15%)", key: "Quantified Impact & Metrics (15%)", score: evalAfter.subScores.impact, color: "primary" },
+        { label: "Human Voice (15%)", key: "Human Voice & Active Tone (15%)", score: evalAfter.subScores.human, color: "tertiary" },
+        { label: "ATS Parseability (10%)", key: "ATS Parseability & Hygiene (10%)", score: evalAfter.subScores.fmt, color: "secondary" }
+      ];
+      const breakdownMap = evalAfter.scoreBreakdown || {};
+      const subMatrixEl = document.getElementById("subScoresMatrixContainer");
+      if (subMatrixEl) {
+        subMatrixEl.innerHTML = pillarConfigs.map(p => {
+          const info = breakdownMap[p.key] || {};
+          const lost = info.what_lost_points || "No deductions recorded.";
+          const fix = info.what_to_fix || "No action needed.";
+          const tooltipText = `Lost: ${lost} | Fix: ${fix}`;
+          return `
+            <div class="flex flex-col gap-1" title="${escapeHtml(tooltipText)}">
+              <div class="flex flex-wrap justify-between items-center gap-x-2 text-on-surface font-label-md text-label-md">
+                <span class="truncate max-w-[230px] sm:max-w-none">${escapeHtml(p.label)}</span>
+                <span class="text-${p.color} font-semibold shrink-0">${p.score}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
+                <div class="h-full bg-${p.color} rounded-full transition-all duration-700" style="width:${p.score}%"></div>
+              </div>
+              <details class="group text-[11px] text-outline">
+                <summary class="cursor-pointer select-none hover:text-on-surface-variant transition-colors list-none flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[13px] transition-transform group-open:rotate-90">chevron_right</span>
+                  <span class="truncate">${escapeHtml(lost)}</span>
+                </summary>
+                <div class="mt-1 pl-4 text-on-surface-variant space-y-0.5 break-words">
+                  <p><strong class="text-tertiary">Lost:</strong> ${escapeHtml(lost)}</p>
+                  <p><strong class="text-secondary">Fix:</strong> ${escapeHtml(fix)}</p>
+                </div>
+              </details>
+            </div>
+          `;
+        }).join("");
+      }
 
       const previewEl = document.getElementById("tailoredPreviewContainer");
       previewEl.innerHTML = `
