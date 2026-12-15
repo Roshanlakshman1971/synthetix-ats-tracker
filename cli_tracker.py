@@ -13,13 +13,23 @@ import sys
 
 from resume_parser import extract_text_from_file, parse_resume_structure
 from ats_engine import (
+    DEFAULT_BASE_PROFILE_PATH,
     evaluate_resume_against_jd,
+    render_structured_resume_to_markdown,
     rewrite_resume_human_and_ats_optimized,
 )
 from resume_generator import save_tailored_resume_files
 
 
-def run_ats_workflow(resume_path: str, jd_text: str, role_title: str = "", company: str = "", output_dir: str = "output"):
+def run_ats_workflow(
+    resume_path: str,
+    jd_text: str,
+    role_title: str = "",
+    company: str = "",
+    output_dir: str = "output",
+    base_profile_path: str = "",
+    confirm_unverified: bool = False,
+):
     print("=" * 72)
     print("STAGE 1: SCANNING RESUME & STRUCTURAL ATS AUDIT")
     print("=" * 72)
@@ -58,7 +68,7 @@ def run_ats_workflow(resume_path: str, jd_text: str, role_title: str = "", compa
         print(f"  [MISS]  {m['canonical']} (Priority: {m['priority']} | Mentioned {m['jd_mentions']}x in JD)")
 
     print("\n" + "=" * 72)
-    print("STAGE 4: REWRITING RESUME (HUMAN VOICE + ATS KEYWORDS) & SAVING FILES")
+    print("STAGE 4: 5-RULE TAILORING PIPELINE & PRE-RENDER VERIFICATION GATE")
     print("=" * 72)
     rewritten = rewrite_resume_human_and_ats_optimized(
         parsed_resume=parsed,
@@ -66,18 +76,59 @@ def run_ats_workflow(resume_path: str, jd_text: str, role_title: str = "", compa
         jd_text=jd_text,
         target_role_title=role_title,
         company_name=company,
+        base_profile_path=base_profile_path or None,
+        confirm_unverified=confirm_unverified,
     )
+
+    gate = rewritten.get("verification_gate", {})
+    pc = gate.get("dual_persona_gate", {}).get("parser_check", {})
+    hm = gate.get("dual_persona_gate", {}).get("hiring_manager_skim", {})
+    hg = gate.get("hallucination_guardrail", {})
+
+    print(f"Base Profile Source    : {rewritten.get('base_profile_source', 'derived')}")
+    print(f"Anti-AI Blocklist      : {'PASS' if gate.get('anti_ai_blocklist', {}).get('passed') else 'FLAGGED'}")
+    print(f"Parser Check           : {'PASS' if pc.get('passed') else 'MISSING DATA'}")
+    for flag in pc.get("missing_data_flags", []):
+        print(f"  [PARSER] {flag}")
+    print("Hiring Manager Skim (Top 3 Takeaways — Top Half of Page 1):")
+    for idx, takeaway in enumerate(hm.get("top_3_takeaways", []), start=1):
+        print(f"  {idx}. {takeaway}")
+    print(f"Hallucination Guardrail: {'PASS' if hg.get('passed') else 'BLOCKED'}")
+
+    if rewritten.get("render_blocked"):
+        print(f"\n[!] {hg.get('confirmation_prompt', 'Rendering blocked pending confirmation.')}")
+        if hg.get("new_proper_nouns"):
+            print(f"    New Proper Nouns : {', '.join(hg['new_proper_nouns'])}")
+        if hg.get("new_tools"):
+            print(f"    New Tools        : {', '.join(hg['new_tools'])}")
+        if hg.get("new_metrics"):
+            print(f"    New Metrics      : {', '.join(hg['new_metrics'])}")
+        if sys.stdin.isatty():
+            answer = input("Confirm these unverified additions and proceed with rendering? [y/N]: ").strip().lower()
+            if answer in ("y", "yes"):
+                rewritten["hallucination_confirmed"] = True
+                rewritten["render_blocked"] = False
+                rewritten["requires_confirmation"] = False
+                rewritten["markdown_text"] = render_structured_resume_to_markdown(rewritten, allow_unconfirmed=True)
+            else:
+                print("Rendering cancelled by Hallucination Guardrail.")
+                return ats_before, None, {}
+        else:
+            print("Rendering rejected (pass --confirm-unverified to override after review).")
+            return ats_before, None, {}
+
     saved_paths = save_tailored_resume_files(
         resume_data=rewritten,
         output_dir=output_dir,
         target_role_title=role_title,
         company_name=company,
+        allow_unconfirmed=bool(rewritten.get("hallucination_confirmed")),
     )
 
     new_parsed = parse_resume_structure(rewritten["markdown_text"], {"filename": "tailored_resume.docx"})
     ats_after = evaluate_resume_against_jd(new_parsed, jd_text, role_title)
 
-    print(f"NEW TAILORED ATS SCORE : {ats_after['overall_score']} / 100  (Up from {ats_before['overall_score']} / 100, +{ats_after['overall_score'] - ats_before['overall_score']}% gain!)")
+    print(f"NEW TAILORED ATS SCORE : {ats_after['overall_score']} / 100  (Up from {ats_before['overall_score']} / 100, {ats_after['overall_score'] - ats_before['overall_score']:+}% change)")
     print(f"New Verdict            : {ats_after['verdict']}")
     print("\nKey Human-Voice & ATS Upgrades Applied:")
     for note in rewritten.get("rewrite_notes", []):
@@ -96,6 +147,8 @@ def main():
     parser.add_argument("--jd-file", type=str, help="Path to Job Description text file (optional; prompts interactively if omitted)")
     parser.add_argument("--role", type=str, default="", help="Target role title")
     parser.add_argument("--company", type=str, default="", help="Target company name")
+    parser.add_argument("--base-profile", type=str, default=DEFAULT_BASE_PROFILE_PATH, help="Path to Base Profile JSON for Hallucination Guardrail")
+    parser.add_argument("--confirm-unverified", action="store_true", help="Confirm unverified proper nouns/tools/metrics if flagged by Hallucination Guardrail")
     args = parser.parse_args()
 
     base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -122,7 +175,8 @@ def main():
         jd_text = "".join(lines)
 
     out_dir = os.path.join(base_dir, "output")
-    run_ats_workflow(resume_path, jd_text, args.role, args.company, out_dir)
+    profile_path = args.base_profile if (args.base_profile and os.path.exists(args.base_profile)) else ""
+    run_ats_workflow(resume_path, jd_text, args.role, args.company, out_dir, profile_path, args.confirm_unverified)
 
 
 if __name__ == "__main__":

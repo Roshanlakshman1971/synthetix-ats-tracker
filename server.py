@@ -13,7 +13,12 @@ import posixpath
 from http.server import SimpleHTTPRequestHandler, HTTPServer
 from urllib.parse import unquote
 
-from ats_engine import evaluate_resume_against_jd, rewrite_resume_human_and_ats_optimized
+from ats_engine import (
+    PreRenderBlockedError,
+    evaluate_resume_against_jd,
+    render_structured_resume_to_markdown,
+    rewrite_resume_human_and_ats_optimized,
+)
 from resume_generator import generate_ats_docx_bytes
 from resume_parser import parse_resume_structure
 
@@ -120,15 +125,25 @@ class ATSRequestHandler(SimpleHTTPRequestHandler):
 
                 parsed = parse_resume_structure(resume_text, file_meta)
                 eval_before = evaluate_resume_against_jd(parsed, jd_text, role_title)
+                base_profile = data.get("base_profile") if isinstance(data.get("base_profile"), dict) else None
+                base_profile_path = data.get("base_profile_path") if isinstance(data.get("base_profile_path"), str) else None
+                confirm_unverified = bool(data.get("confirm_unverified", False))
                 tailored = rewrite_resume_human_and_ats_optimized(
                     parsed_resume=parsed,
                     ats_eval=eval_before,
                     jd_text=jd_text,
                     target_role_title=role_title,
                     company_name=company_name,
+                    base_profile=base_profile,
+                    base_profile_path=base_profile_path,
+                    confirm_unverified=confirm_unverified,
+                )
+                after_md = tailored.get("markdown_text") or render_structured_resume_to_markdown(
+                    tailored,
+                    allow_unconfirmed=True,
                 )
                 tailored_parsed = parse_resume_structure(
-                    tailored.get("markdown_text", ""),
+                    after_md,
                     {"filename": "tailored_resume.docx"},
                 )
                 eval_after = evaluate_resume_against_jd(tailored_parsed, jd_text, role_title)
@@ -139,6 +154,9 @@ class ATSRequestHandler(SimpleHTTPRequestHandler):
                         "eval_before": eval_before,
                         "tailored": tailored,
                         "eval_after": eval_after,
+                        "verification_gate": tailored.get("verification_gate"),
+                        "render_blocked": tailored.get("render_blocked", False),
+                        "requires_confirmation": tailored.get("requires_confirmation", False),
                     },
                 )
                 return
@@ -148,7 +166,8 @@ class ATSRequestHandler(SimpleHTTPRequestHandler):
 
         if self.path == "/api/download-docx":
             try:
-                docx_bytes = generate_ats_docx_bytes(data)
+                allow_unconfirmed = bool(data.get("confirm_unverified") or data.get("hallucination_confirmed"))
+                docx_bytes = generate_ats_docx_bytes(data, allow_unconfirmed=allow_unconfirmed)
                 self.send_response(200)
                 self.send_header(
                     "Content-Type",
@@ -157,6 +176,16 @@ class ATSRequestHandler(SimpleHTTPRequestHandler):
                 self.send_header("Content-Length", str(len(docx_bytes)))
                 self.end_headers()
                 self.wfile.write(docx_bytes)
+                return
+            except PreRenderBlockedError as exc:
+                self._send_json(
+                    409,
+                    {
+                        "error": str(exc),
+                        "requires_confirmation": True,
+                        "hallucination_guardrail": exc.guardrail_report,
+                    },
+                )
                 return
             except Exception as exc:
                 self._send_json(500, {"error": f"DOCX generation failed: {exc}"})

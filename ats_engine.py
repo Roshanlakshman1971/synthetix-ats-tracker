@@ -10,6 +10,55 @@ import re
 from collections import Counter
 from typing import Dict, List, Any, Optional, Tuple
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_BASE_PROFILE_PATH = os.environ.get(
+    "BASE_PROFILE_PATH",
+    os.path.join(BASE_DIR, "base_profile.json"),
+)
+
+MAX_BULLETS_PER_ROLE = 5
+MIN_BULLETS_PER_ROLE = 3
+
+# Exact Anti-AI Blocklist mandated by the Resume Tailoring Pipeline
+ANTI_AI_BLOCKLIST: Tuple[str, ...] = (
+    "spearheaded",
+    "orchestrated",
+    "leveraged",
+    "delved",
+    "testament to",
+    "fostered",
+    "pivotal",
+    "synergy",
+)
+
+TAILORING_SYSTEM_PROMPT = """You are an expert ATS optimization and recruitment-ready resume rewriting engine. Your goal is to align the user's resume to a target job description while eliminating LLM patterns.
+
+1. Triplet Enforcement (Hard Skills to Results)
+Every hard skill from the job description must appear within the same bullet point alongside an action verb and a measurable metric (Skill + Action + Outcome).
+
+2. Negative Constraint (Anti-AI Blocklist)
+Do not use hyper-generic filler verbs. Blocked list: "spearheaded", "orchestrated", "leveraged", "delved", "testament to", "fostered", "pivotal", "synergy".
+
+3. Structural & Lexical Diversity
+Cap bullets at 3-5 per role. Vary sentence length (mix punchy 10-word bullets with 22-word contextual details).
+
+4. Dual-Persona Simulation Gate (Pre-Render Verification)
+Before finalizing output, run two validation passes:
+- Parser Check: Extract raw JSON entities (titles, dates, tools, metrics). Flag any missing data.
+- Hiring Manager Skim Test: Simulate extracting top 3 takeaways from the top half of Page 1. If core requirements are missing, re-order content for immediate visibility.
+
+5. Hallucination Guardrail
+Compare output against base profile JSON. Reject rendering and prompt confirmation if proper nouns, tools, or metrics were newly introduced to inflate match scores."""
+
+
+class PreRenderBlockedError(ValueError):
+    """Raised when rendering is rejected by the Hallucination Guardrail pending user confirmation."""
+
+    def __init__(self, message: str, guardrail_report: Optional[Dict[str, Any]] = None):
+        super().__init__(message)
+        self.guardrail_report = guardrail_report or {}
+
+
 PLACEHOLDER_REGEX = re.compile(
     r"(\[\s*insert[^\]]*\]|\[\s*xx+[^\]]*\]|\[\s*tbd[^\]]*\]|<\s*insert[^>]*>|\bTBD\b|\bTODO\b)",
     re.IGNORECASE,
@@ -77,6 +126,7 @@ AI_CLICHES_AND_WEAK_PHRASES = {
     "orchestrated": "Coordinated / Led",
     "pioneered": "Built / Launched",
     "revolutionized": "Redesigned / Improved",
+    "synergy": "cross-functional alignment",
     "synergistic": "cross-functional",
     "paradigm": "framework",
     "holistic": "end-to-end",
@@ -84,6 +134,9 @@ AI_CLICHES_AND_WEAK_PHRASES = {
     "leveraging": "using",
     "leveraged": "Used",
     "testament to": "proven by",
+    "delved": "Analyzed",
+    "fostered": "Built",
+    "pivotal": "key",
     "delighted to": "",
     "passionate about": "focused on",
     "was responsible for": "Managed / Delivered",
@@ -109,6 +162,51 @@ AI_CLICHES_AND_WEAK_PHRASES = {
     "seamless": "reliable",
     "delve": "analyze",
     "foster": "build",
+}
+
+STRONG_ACTION_VERBS = {
+    "accelerated", "administered", "analyzed", "architected", "audited", "authored",
+    "automated", "built", "centralized", "collaborated", "consolidated", "configured",
+    "coordinated", "created", "cut", "delivered", "deployed", "designed", "developed",
+    "diagnosed", "directed", "documented", "drove", "eliminated", "engineered",
+    "enhanced", "escalated", "established", "executed", "expanded", "forecasted",
+    "governed", "guided", "handled", "identified", "implemented", "improved",
+    "increased", "integrated", "launched", "led", "lowered", "maintained", "managed",
+    "mapped", "migrated", "minimized", "modeled", "monitored", "optimized", "owned",
+    "partnered", "planned", "prevented", "prioritized", "produced", "provided",
+    "queried", "recognized", "rebuilt", "reduced", "remediated", "resolved", "restored",
+    "reviewed", "scaled", "secured", "served", "simplified", "stabilized", "standardized",
+    "streamlined", "structured", "supported", "tracked", "trained", "transformed",
+    "triaged", "troubleshot", "unified", "upgraded", "used", "validated", "verified",
+}
+
+METRIC_EXTRACT_REGEX = re.compile(
+    r"(\b\d+(?:\.\d+)?%|\b\d+\+?\s*(?:years?|yrs?|months?|wks?|weeks?|days?|hrs?|hours?|mins?|minutes?|clients?|users?|customers?|tickets?|incidents?|team|members?|engineers?|projects?|SLAs?|x)\b|\bP[1-4](?:/P[1-4])?\b|\bL[1-3](?:/L[1-3])?\b|\bSev[1-4]\b|(?:₹|\$|€|£|USD|INR)\s*\d+(?:[.,]\d+)?[KMBkmb]?)",
+    re.IGNORECASE,
+)
+
+# Common non-proper-noun capitalized words & resume terms ignored by proper noun drift detection
+COMMON_NON_PROPER_WORDS = {
+    "a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "via", "with",
+    "core", "technical", "support", "identity", "security", "management", "sla", "compliance", "escalation",
+    "achievement", "workflow", "optimization", "process", "associate", "senior", "administrator", "analyst",
+    "manager", "engineer", "lead", "specialist", "director", "architect", "consultant", "coordinator", "developer",
+    "data", "analytics", "incident", "problem", "change", "release", "service", "desk", "level", "agreement",
+    "root", "cause", "analysis", "mean", "time", "resolve", "business", "continuity", "role", "based", "access",
+    "control", "major", "critical", "high", "priority", "operations", "operational", "global", "enterprise",
+    "client", "clients", "remote", "desktop", "operating", "systems", "office", "suites", "environments",
+    "professional", "summary", "experience", "skills", "education", "certifications", "courses", "languages",
+    "key", "achievements", "competencies", "soft", "hard", "tools", "platforms", "methodologies", "metrics",
+    "cloud", "programming", "leadership", "framework", "automation", "reporting", "dashboards", "pipelines",
+    "state", "football", "player", "team", "production", "master", "using", "cleaning", "manipulating",
+    "fluency", "exploring", "describing", "native", "advanced", "proficient", "intermediate", "present", "current",
+    "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+    "january", "february", "march", "april", "june", "july", "august", "september", "october", "november", "december",
+    "add", "verified", "metric", "target", "jd", "alignment", "provided", "managed", "served", "streamlined",
+    "collaborated", "used", "recognized", "designed", "increased", "developed", "led", "built", "created",
+    "reduced", "cut", "improved", "delivered", "implemented", "resolved", "maintained", "automated", "coordinated",
+    "experienced", "demonstrated", "results", "proven", "focused", "reliable", "modern", "effective", "direct",
+    "natural", "strong", "hands", "detailed", "dedicated", "scalable", "cross", "functional", "end",
 }
 
 PASSIVE_CONSTRUCTION_REGEX = re.compile(
@@ -469,6 +567,827 @@ def evaluate_resume_against_jd(
     }
 
 
+def load_base_profile(profile_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """
+    Loads the mapped base profile JSON used as the source of truth by the Hallucination Guardrail.
+    """
+    path = profile_path or os.environ.get("BASE_PROFILE_PATH") or DEFAULT_BASE_PROFILE_PATH
+    if not path or not os.path.exists(path):
+        if profile_path:
+            raise FileNotFoundError(f"Base profile JSON not found at: {profile_path}")
+        return None
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        raise ValueError(f"Base profile JSON at {path} must be a JSON object.")
+    return data
+
+
+def build_base_profile_from_parsed_resume(parsed_resume: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Constructs an in-memory base profile JSON from a parsed resume when no external
+    base profile file is mapped for that candidate.
+    """
+    sections = parsed_resume.get("sections", {})
+    raw_text = parsed_resume.get("raw_text", "")
+    exp_entries = _build_raw_experience_entries(sections.get("experience", ""))
+    skills_by_cat = _parse_skills_section(sections.get("skills", ""), ats_eval=None, include_matched_only=False)
+    verified_metrics = sorted(set(m.strip() for m in METRIC_EXTRACT_REGEX.findall(raw_text) if m.strip()))
+    verified_proper_nouns = sorted(_extract_proper_nouns_from_text(raw_text, extra_entities=[
+        parsed_resume.get("candidate_name", ""),
+        parsed_resume.get("contact", {}).get("location", ""),
+        *[e.get("company", "") for e in exp_entries],
+        *[e.get("location", "") for e in exp_entries],
+    ]))
+
+    return {
+        "schema_version": "1.0",
+        "source_resume": parsed_resume.get("file_meta", {}).get("filename", "uploaded_resume"),
+        "name": parsed_resume.get("candidate_name", "Candidate"),
+        "headline": parsed_resume.get("target_headline", ""),
+        "contact": parsed_resume.get("contact", {}),
+        "summary": sections.get("summary", ""),
+        "experience": exp_entries,
+        "skills": skills_by_cat,
+        "achievements": _extract_clean_lines(sections.get("achievements", "")),
+        "education": _extract_clean_lines(sections.get("education", "")),
+        "certifications": _extract_clean_lines(sections.get("certifications", "")),
+        "languages": sections.get("languages", "").strip(),
+        "verified_proper_nouns": verified_proper_nouns,
+        "verified_metrics": verified_metrics,
+        "raw_text": raw_text,
+    }
+
+
+def resolve_base_profile(
+    parsed_resume: Dict[str, Any],
+    base_profile: Optional[Dict[str, Any]] = None,
+    base_profile_path: Optional[str] = None,
+) -> Tuple[Dict[str, Any], str]:
+    """
+    Resolves the base profile JSON to validate against:
+      1. Explicitly passed `base_profile` dict
+      2. Explicitly passed `base_profile_path` (or BASE_PROFILE_PATH env var)
+      3. Mapped `base_profile.json` if its candidate matches the parsed resume
+      4. Derived base profile JSON from the uploaded resume itself
+    """
+    if base_profile is not None:
+        return base_profile, "provided_dict"
+
+    explicit_path = base_profile_path or os.environ.get("BASE_PROFILE_PATH")
+    if explicit_path:
+        return load_base_profile(explicit_path), os.path.abspath(explicit_path)
+
+    if os.path.exists(DEFAULT_BASE_PROFILE_PATH):
+        loaded = load_base_profile(DEFAULT_BASE_PROFILE_PATH)
+        if loaded:
+            parsed_name = (parsed_resume.get("candidate_name") or "").strip().lower()
+            profile_name = (loaded.get("name") or "").strip().lower()
+            if not parsed_name or not profile_name or parsed_name == profile_name:
+                return loaded, DEFAULT_BASE_PROFILE_PATH
+
+    return build_base_profile_from_parsed_resume(parsed_resume), "derived_from_uploaded_resume"
+
+
+def _flatten_resume_text(data: Dict[str, Any]) -> str:
+    parts: List[str] = [
+        str(data.get("name", "")),
+        str(data.get("headline", "")),
+        str(data.get("contact_line", "")),
+        str(data.get("summary", "")),
+    ]
+    for cat, items in (data.get("core_skills") or data.get("skills") or {}).items():
+        if isinstance(items, list):
+            parts.append(f"{cat}: {', '.join(str(i) for i in items)}")
+        else:
+            parts.append(f"{cat}: {items}")
+    for exp in data.get("experience") or []:
+        parts.append(f"{exp.get('role', '')} | {exp.get('company', '')} | {exp.get('dates', '')} | {exp.get('location', '')}")
+        for b in exp.get("bullets") or []:
+            parts.append(str(b))
+    for key in ("achievements", "education", "certifications"):
+        for item in data.get(key) or []:
+            parts.append(str(item))
+    if data.get("languages"):
+        parts.append(str(data["languages"]))
+    if data.get("raw_text"):
+        parts.append(str(data["raw_text"]))
+    return "\n".join(p for p in parts if p)
+
+
+def _strip_metric_marker(bullet: str) -> str:
+    return re.sub(r"\s*\[Add (?:verified )?metric[^\]]*\]", "", bullet, flags=re.IGNORECASE).strip()
+
+
+def _bullet_has_strong_action_verb(bullet: str) -> bool:
+    clean = _strip_metric_marker(re.sub(r"^[-*•\s]+", "", bullet).strip())
+    if not clean:
+        return False
+    # Handle optional bold/colon lead-in label like "Workflow Optimization: Streamlined..."
+    if ":" in clean and clean.index(":") < 45:
+        after_colon = clean.split(":", 1)[1].strip()
+        if after_colon:
+            clean = after_colon
+    words = re.findall(r"\b[a-zA-Z]+\b", clean.lower())
+    if not words:
+        return False
+    first_word = words[0]
+    if first_word in ANTI_AI_BLOCKLIST:
+        return False
+    return first_word in STRONG_ACTION_VERBS
+
+
+def _extract_metrics(text: str) -> List[str]:
+    clean = _strip_metric_marker(text)
+    seen = []
+    seen_lower = set()
+    for m in METRIC_EXTRACT_REGEX.findall(clean):
+        norm = re.sub(r"\s+", " ", m.strip())
+        if norm and norm.lower() not in seen_lower:
+            seen.append(norm)
+            seen_lower.add(norm.lower())
+    return seen
+
+
+def _extract_taxonomy_tools(text: str) -> List[Dict[str, Any]]:
+    text_lower = text.lower()
+    found = []
+    for key, info in SKILL_TAXONOMY.items():
+        for alias in info["aliases"]:
+            if re.search(r"\b" + re.escape(alias) + r"\b", text_lower):
+                found.append({"key": key, "canonical": info["canonical"], "matched_alias": alias})
+                break
+    return found
+
+
+def _extract_proper_nouns_from_text(text: str, extra_entities: Optional[List[str]] = None) -> List[str]:
+    """
+    Extracts candidate proper nouns (named entities, companies, products, capitalized acronyms)
+    from text while filtering out common English sentence-initial words and standard resume labels.
+    """
+    candidates: List[str] = []
+    seen_lower = set()
+
+    def _add(token: str) -> None:
+        cleaned = token.strip(" ,.;:()[]{}|/\"'–—-")
+        if not cleaned or len(cleaned) < 2:
+            return
+        low = cleaned.lower()
+        if low in COMMON_NON_PROPER_WORDS:
+            return
+        if all(w.lower() in COMMON_NON_PROPER_WORDS for w in re.findall(r"[A-Za-z]+", cleaned)):
+            return
+        if re.fullmatch(r"\d+(?:[-/]\d+)*", cleaned):
+            return
+        if low not in seen_lower:
+            seen_lower.add(low)
+            candidates.append(cleaned)
+
+    for entity in extra_entities or []:
+        if entity and entity.strip():
+            _add(entity.strip())
+
+    # Scan sentences for mid-sentence capitalized proper nouns / multi-word names and acronyms
+    for line in text.splitlines():
+        clean_line = _strip_metric_marker(line)
+        # Split on sentence boundaries
+        sentences = re.split(r"(?<=[.!?])\s+", clean_line)
+        for sent in sentences:
+            # Remove optional lead-in label before colon (e.g. "Core Technical Support:")
+            body = sent.split(":", 1)[1].strip() if (":" in sent and sent.index(":") < 45) else sent.strip()
+            if not body:
+                continue
+            # Match capitalized multi-word entities or single capitalized tokens not at position 0
+            for m in re.finditer(r"\b([A-Z][A-Za-z0-9+.#-]*(?:\s+[A-Z][A-Za-z0-9+.#-]*){0,3})\b", body):
+                start = m.start()
+                token = m.group(1)
+                # Skip sentence-initial single Titlecase word unless it's an uppercase acronym (e.g. AWS, SQL)
+                if start == 0 and " " not in token and not token.isupper():
+                    continue
+                # Skip single-word tokens right after punctuation delimiters like "(" or "/" unless uppercase acronym or multi-word
+                if start > 0 and body[start - 1] in "(/—–-|" and " " not in token and not token.isupper():
+                    if token.lower() in COMMON_NON_PROPER_WORDS:
+                        continue
+                _add(token)
+
+    return candidates
+
+
+def audit_anti_ai_blocklist(rewritten_data: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Rule 2: Negative Constraint (Anti-AI Blocklist).
+    Verifies none of the blocked LLM filler words appear anywhere in the tailored resume.
+    """
+    full_text = _flatten_resume_text(rewritten_data)
+    found = []
+    for term in ANTI_AI_BLOCKLIST:
+        if re.search(r"\b" + re.escape(term) + r"\b", full_text, re.IGNORECASE):
+            found.append(term)
+    return {
+        "passed": len(found) == 0,
+        "blocked_list": list(ANTI_AI_BLOCKLIST),
+        "blocked_terms_found": found,
+    }
+
+
+def audit_triplet_enforcement(
+    rewritten_data: Dict[str, Any],
+    jd_requirements: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """
+    Rule 1: Triplet Enforcement (Hard Skills to Results).
+    Checks that JD hard skills appear inside experience bullets alongside both
+    an active action verb AND a measurable metric (Skill + Action + Outcome).
+    """
+    bullet_findings = []
+    skills_with_triplet = set()
+    skills_mentioned_in_bullets = set()
+    triplet_compliant_bullets = 0
+    total_bullets = 0
+
+    for exp in rewritten_data.get("experience") or []:
+        role_label = f"{exp.get('role', '')} @ {exp.get('company', '')}".strip(" @")
+        for bullet in exp.get("bullets") or []:
+            total_bullets += 1
+            b_clean = _strip_metric_marker(bullet)
+            b_lower = b_clean.lower()
+            matched_skills = []
+            for req in jd_requirements:
+                if any(re.search(r"\b" + re.escape(a) + r"\b", b_lower) for a in req.get("aliases", [req["key"]])):
+                    matched_skills.append(req["canonical"])
+                    skills_mentioned_in_bullets.add(req["canonical"])
+
+            has_action = _bullet_has_strong_action_verb(b_clean)
+            has_metric = bool(_extract_metrics(b_clean))
+            is_triplet = bool(matched_skills) and has_action and has_metric
+            if is_triplet:
+                triplet_compliant_bullets += 1
+                skills_with_triplet.update(matched_skills)
+
+            bullet_findings.append({
+                "role": role_label,
+                "bullet": bullet,
+                "skills": matched_skills,
+                "has_action_verb": has_action,
+                "has_metric": has_metric,
+                "triplet_complete": is_triplet,
+            })
+
+    jd_hard_skills = [r["canonical"] for r in jd_requirements if r.get("category") != "Leadership & Soft Skills"]
+    skills_missing_triplet = [s for s in jd_hard_skills if s not in skills_with_triplet]
+    mentioned_without_triplet = [s for s in sorted(skills_mentioned_in_bullets) if s not in skills_with_triplet]
+
+    return {
+        "passed": len(mentioned_without_triplet) == 0 and triplet_compliant_bullets > 0,
+        "total_bullets": total_bullets,
+        "triplet_compliant_bullets": triplet_compliant_bullets,
+        "jd_skills_with_triplet": sorted(skills_with_triplet),
+        "jd_skills_mentioned_without_triplet": mentioned_without_triplet,
+        "jd_skills_missing_triplet": skills_missing_triplet,
+        "bullet_findings": bullet_findings,
+    }
+
+
+def _enforce_bullet_cap(
+    experience_entries: List[Dict[str, Any]],
+    jd_requirements: List[Dict[str, Any]],
+) -> Tuple[List[Dict[str, Any]], int]:
+    """
+    Rule 3 helper: Caps bullets at MAX_BULLETS_PER_ROLE (5) per role, keeping the
+    highest-signal bullets (JD hard skill match + quantified metric) in original order.
+    """
+    trimmed_count = 0
+    aliases = [a for req in jd_requirements for a in req.get("aliases", [req["key"]])]
+    for exp in experience_entries:
+        bullets = exp.get("bullets") or []
+        if len(bullets) <= MAX_BULLETS_PER_ROLE:
+            continue
+        scored = []
+        for idx, b in enumerate(bullets):
+            b_clean = _strip_metric_marker(b)
+            b_lower = b_clean.lower()
+            skill_hits = sum(1 for a in aliases if re.search(r"\b" + re.escape(a) + r"\b", b_lower))
+            metric_hit = 1 if _extract_metrics(b_clean) else 0
+            action_hit = 1 if _bullet_has_strong_action_verb(b_clean) else 0
+            score = (skill_hits * 3) + (metric_hit * 4) + action_hit
+            scored.append((score, idx, b))
+        top_indices = {idx for _, idx, _ in sorted(scored, key=lambda x: (-x[0], x[1]))[:MAX_BULLETS_PER_ROLE]}
+        trimmed_count += len(bullets) - len(top_indices)
+        exp["bullets"] = [b for idx, b in enumerate(bullets) if idx in top_indices]
+    return experience_entries, trimmed_count
+
+
+def audit_structural_and_lexical_diversity(rewritten_data: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Rule 3: Structural & Lexical Diversity.
+    Verifies 3-5 bullets per role and checks sentence-length variation (mix of punchy
+    ~10-word bullets with ~22-word contextual details).
+    """
+    roles_bullet_counts = []
+    word_counts = []
+    issues = []
+
+    for exp in rewritten_data.get("experience") or []:
+        bullets = exp.get("bullets") or []
+        count = len(bullets)
+        within_range = MIN_BULLETS_PER_ROLE <= count <= MAX_BULLETS_PER_ROLE
+        roles_bullet_counts.append({
+            "role": exp.get("role", ""),
+            "company": exp.get("company", ""),
+            "bullet_count": count,
+            "within_3_to_5": within_range,
+        })
+        if count > MAX_BULLETS_PER_ROLE:
+            issues.append(f"{exp.get('role', 'Role')} @ {exp.get('company', '')} has {count} bullets (cap is {MAX_BULLETS_PER_ROLE}).")
+        elif count < MIN_BULLETS_PER_ROLE:
+            issues.append(f"{exp.get('role', 'Role')} @ {exp.get('company', '')} has {count} bullet(s) (recommended 3-5 per role).")
+
+        for b in bullets:
+            clean = _strip_metric_marker(b)
+            wc = len(re.findall(r"\b\w+(?:[-'/]\w+)*\b", clean))
+            word_counts.append(wc)
+
+    min_w = min(word_counts) if word_counts else 0
+    max_w = max(word_counts) if word_counts else 0
+    spread = max_w - min_w if len(word_counts) >= 2 else 0
+    has_punchy_short = any(wc <= 14 for wc in word_counts)
+    has_contextual_detail = any(wc >= 18 for wc in word_counts)
+    has_length_variation = (spread >= 6) and (has_punchy_short or has_contextual_detail)
+
+    if len(word_counts) >= 2 and not has_length_variation:
+        issues.append(
+            f"Low bullet length variation (range {min_w}-{max_w} words). Mix punchy ~10-word bullets with ~22-word contextual details."
+        )
+
+    all_within_cap = all(r["bullet_count"] <= MAX_BULLETS_PER_ROLE for r in roles_bullet_counts)
+    all_within_range = all(r["within_3_to_5"] for r in roles_bullet_counts)
+
+    return {
+        "passed": all_within_range and (has_length_variation or len(word_counts) < 2),
+        "within_cap": all_within_cap,
+        "roles_bullet_counts": roles_bullet_counts,
+        "word_counts": word_counts,
+        "min_words": min_w,
+        "max_words": max_w,
+        "word_spread": spread,
+        "has_punchy_short": has_punchy_short,
+        "has_contextual_detail": has_contextual_detail,
+        "has_length_variation": has_length_variation,
+        "issues": issues,
+    }
+
+
+def _build_top_half_page1_text(rewritten_data: Dict[str, Any]) -> str:
+    """
+    Simulates the top half of Page 1: headline + summary + top 2 skill categories
+    + most recent role header and first 2 bullets.
+    """
+    parts = [
+        str(rewritten_data.get("headline", "")),
+        str(rewritten_data.get("summary", "")),
+    ]
+    core_skills = rewritten_data.get("core_skills") or {}
+    for cat, items in list(core_skills.items())[:2]:
+        skill_str = ", ".join(items) if isinstance(items, list) else str(items)
+        parts.append(f"{cat}: {skill_str}")
+
+    experience = rewritten_data.get("experience") or []
+    if experience:
+        top_role = experience[0]
+        parts.append(f"{top_role.get('role', '')} | {top_role.get('company', '')}")
+        for b in (top_role.get("bullets") or [])[:2]:
+            parts.append(str(b))
+
+    return "\n".join(p for p in parts if p)
+
+
+def _extract_top_3_takeaways(rewritten_data: Dict[str, Any], top_half_text: str, core_reqs: List[Dict[str, Any]]) -> List[str]:
+    top_lower = top_half_text.lower()
+    matched_top_reqs = [
+        req["canonical"]
+        for req in core_reqs
+        if any(re.search(r"\b" + re.escape(a) + r"\b", top_lower) for a in req.get("aliases", [req["key"]]))
+    ]
+    top_metrics = _extract_metrics(top_half_text)
+    experience = rewritten_data.get("experience") or []
+    lead_role = (
+        f"{experience[0].get('role', '')} at {experience[0].get('company', '')}".strip()
+        if experience
+        else (rewritten_data.get("headline") or "Target role")
+    )
+
+    takeaway_1 = f"Role Positioning: {rewritten_data.get('headline') or lead_role}"
+    takeaway_2 = (
+        f"Above-the-Fold Core Skills: {', '.join(matched_top_reqs[:4])}"
+        if matched_top_reqs
+        else "Above-the-Fold Core Skills: Core JD keywords not yet prominent in Page 1 top half"
+    )
+    takeaway_3 = (
+        f"Immediate Measurable Proof: {', '.join(top_metrics[:3])} (Recent role: {lead_role})"
+        if top_metrics
+        else f"Immediate Measurable Proof: No quantified metrics visible in Page 1 top half (Recent role: {lead_role})"
+    )
+    return [takeaway_1, takeaway_2, takeaway_3]
+
+
+def run_dual_persona_simulation_gate(
+    rewritten_data: Dict[str, Any],
+    ats_eval: Dict[str, Any],
+    jd_text: str,
+    target_role_title: str = "",
+) -> Dict[str, Any]:
+    """
+    Rule 4: Dual-Persona Simulation Gate (Pre-Render Verification).
+      - Pass 1 (Parser Check): Extract raw JSON entities (titles, dates, tools, metrics) and flag missing data.
+      - Pass 2 (Hiring Manager Skim Test): Simulate extracting top 3 takeaways from the top half of Page 1.
+        If core grounded requirements are missing above the fold, automatically re-order skills and top-role
+        bullets for immediate visibility without fabricating facts.
+    """
+    # --- PASS 1: PARSER CHECK ---
+    experience = rewritten_data.get("experience") or []
+    full_text = _flatten_resume_text(rewritten_data)
+
+    titles = [e.get("role", "").strip() for e in experience if e.get("role", "").strip()]
+    companies = [e.get("company", "").strip() for e in experience if e.get("company", "").strip()]
+    dates = [e.get("dates", "").strip() for e in experience if e.get("dates", "").strip()]
+
+    taxonomy_tools = [t["canonical"] for t in _extract_taxonomy_tools(full_text)]
+    listed_skills = [
+        str(s).strip()
+        for items in (rewritten_data.get("core_skills") or {}).values()
+        for s in (items if isinstance(items, list) else [items])
+        if str(s).strip()
+    ]
+    tools = list(dict.fromkeys(taxonomy_tools + listed_skills))
+    metrics = _extract_metrics(full_text)
+
+    contact_line = str(rewritten_data.get("contact_line", ""))
+    has_email = bool(re.search(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", contact_line))
+    has_phone = bool(re.search(r"(?:\+?\d{1,3}[\s-]?)?(?:\d{10}|\d{3}[\s-]\d{3}[\s-]\d{4}|\d{5}[\s-]\d{5})", contact_line))
+
+    missing_data_flags: List[str] = []
+    if not (rewritten_data.get("name") or "").strip():
+        missing_data_flags.append("Missing candidate name.")
+    if not has_email:
+        missing_data_flags.append("Missing email address in contact line.")
+    if not has_phone:
+        missing_data_flags.append("Missing phone number in contact line.")
+    if not titles:
+        missing_data_flags.append("No job titles extracted from Experience section.")
+    for idx, exp in enumerate(experience, start=1):
+        if not (exp.get("role") or "").strip():
+            missing_data_flags.append(f"Experience entry #{idx} is missing a job title.")
+        if not (exp.get("company") or "").strip():
+            missing_data_flags.append(f"Experience entry #{idx} is missing a company name.")
+        if not (exp.get("dates") or "").strip():
+            missing_data_flags.append(f"Experience entry #{idx} ({exp.get('role', 'Untitled')}) is missing dates.")
+    if not tools:
+        missing_data_flags.append("No technical tools or skills extracted.")
+    if not metrics:
+        missing_data_flags.append("No measurable metrics extracted across experience/summary.")
+    if PLACEHOLDER_REGEX.search(full_text):
+        missing_data_flags.append("Unfilled placeholder token detected in parsed resume text.")
+
+    parser_check = {
+        "passed": len(missing_data_flags) == 0,
+        "extracted_entities": {
+            "titles": titles,
+            "companies": companies,
+            "dates": dates,
+            "tools": tools,
+            "metrics": metrics,
+        },
+        "missing_data_flags": missing_data_flags,
+    }
+
+    # --- PASS 2: HIRING MANAGER SKIM TEST (Top Half of Page 1) ---
+    jd_reqs = (ats_eval.get("matched_keywords") or []) + (ats_eval.get("missing_keywords") or [])
+    core_reqs = [r for r in jd_reqs if r.get("priority") in ("Critical", "High")][:6] or jd_reqs[:5]
+
+    full_lower = full_text.lower()
+    # Grounded core requirements = core JD requirements actually supported somewhere in this candidate's resume
+    grounded_core_reqs = [
+        r for r in core_reqs
+        if any(re.search(r"\b" + re.escape(a) + r"\b", full_lower) for a in r.get("aliases", [r["key"]]))
+    ]
+
+    top_half_before = _build_top_half_page1_text(rewritten_data)
+    top_before_lower = top_half_before.lower()
+    missing_above_fold_before = [
+        r for r in grounded_core_reqs
+        if not any(re.search(r"\b" + re.escape(a) + r"\b", top_before_lower) for a in r.get("aliases", [r["key"]]))
+    ]
+
+    reordered_for_visibility = False
+    reorder_actions: List[str] = []
+
+    if missing_above_fold_before or (experience and len(experience[0].get("bullets") or []) >= 3):
+        # 1. Re-order core_skills categories and skills inside categories so core JD requirements appear first
+        core_skills = rewritten_data.get("core_skills") or {}
+        if core_skills:
+            core_aliases = [a for r in core_reqs for a in r.get("aliases", [r["key"]])]
+            reordered_skills: Dict[str, List[str]] = {}
+            scored_cats = []
+            for idx, (cat, items) in enumerate(core_skills.items()):
+                item_list = list(items) if isinstance(items, list) else [str(items)]
+                sorted_items = sorted(
+                    item_list,
+                    key=lambda s: (
+                        -sum(1 for a in core_aliases if re.search(r"\b" + re.escape(a) + r"\b", s.lower())),
+                        item_list.index(s),
+                    ),
+                )
+                cat_hits = sum(
+                    1 for s in sorted_items
+                    if any(re.search(r"\b" + re.escape(a) + r"\b", s.lower()) for a in core_aliases)
+                )
+                scored_cats.append((cat_hits, idx, cat, sorted_items))
+            scored_cats_sorted = sorted(scored_cats, key=lambda x: (-x[0], x[1]))
+            for _, _, cat, sorted_items in scored_cats_sorted:
+                reordered_skills[cat] = sorted_items
+
+            if list(reordered_skills.keys()) != list(core_skills.keys()) or any(
+                reordered_skills[k] != (core_skills[k] if isinstance(core_skills[k], list) else [str(core_skills[k])])
+                for k in reordered_skills
+            ):
+                rewritten_data["core_skills"] = reordered_skills
+                reordered_for_visibility = True
+                reorder_actions.append("Promoted JD-matched skill categories and tools to the top of Core Skills.")
+
+        # 2. Re-order bullets within the most recent role so bullets covering core JD requirements + metrics appear in top 2
+        if experience:
+            top_bullets = experience[0].get("bullets") or []
+            if len(top_bullets) >= 2:
+                core_aliases = [a for r in core_reqs for a in r.get("aliases", [r["key"]])]
+
+                def _bullet_visibility_score(item: Tuple[int, str]) -> Tuple[int, int, int]:
+                    idx, b = item
+                    b_clean = _strip_metric_marker(b)
+                    b_low = b_clean.lower()
+                    core_hits = sum(1 for a in core_aliases if re.search(r"\b" + re.escape(a) + r"\b", b_low))
+                    has_m = 1 if _extract_metrics(b_clean) else 0
+                    return (-(core_hits * 2 + has_m), -has_m, idx)
+
+                reordered_bullets = [b for _, b in sorted(enumerate(top_bullets), key=_bullet_visibility_score)]
+                if reordered_bullets != top_bullets:
+                    experience[0]["bullets"] = reordered_bullets
+                    reordered_for_visibility = True
+                    reorder_actions.append(
+                        f"Re-ordered bullets in most recent role ({experience[0].get('role', 'Recent Role')}) to surface core JD requirements and metrics above the fold."
+                    )
+
+    top_half_after = _build_top_half_page1_text(rewritten_data)
+    top_after_lower = top_half_after.lower()
+    visible_core_reqs = [
+        r["canonical"] for r in core_reqs
+        if any(re.search(r"\b" + re.escape(a) + r"\b", top_after_lower) for a in r.get("aliases", [r["key"]]))
+    ]
+    missing_core_reqs_after = [
+        r["canonical"] for r in core_reqs
+        if r["canonical"] not in visible_core_reqs
+    ]
+    grounded_missing_after = [
+        r["canonical"] for r in grounded_core_reqs
+        if r["canonical"] not in visible_core_reqs
+    ]
+    top_3_takeaways = _extract_top_3_takeaways(rewritten_data, top_half_after, core_reqs)
+
+    hiring_manager_skim = {
+        "passed": len(grounded_missing_after) == 0,
+        "top_3_takeaways": top_3_takeaways,
+        "visible_core_requirements": visible_core_reqs,
+        "missing_core_requirements": missing_core_reqs_after,
+        "reordered_for_visibility": reordered_for_visibility,
+        "reorder_actions": reorder_actions,
+    }
+
+    return {
+        "passed": parser_check["passed"] and hiring_manager_skim["passed"],
+        "parser_check": parser_check,
+        "hiring_manager_skim": hiring_manager_skim,
+    }
+
+
+def run_hallucination_guardrail(
+    rewritten_data: Dict[str, Any],
+    base_profile: Dict[str, Any],
+    target_role_title: str = "",
+) -> Dict[str, Any]:
+    """
+    Rule 5: Hallucination Guardrail.
+    Compares rewritten resume output against base profile JSON.
+    Flags and blocks rendering if any proper nouns, tools, or metrics were newly
+    introduced to inflate match scores.
+    """
+    base_text = _flatten_resume_text(base_profile)
+    base_extra = list(base_profile.get("verified_proper_nouns") or []) + list(base_profile.get("verified_metrics") or [])
+    base_combined_lower = (base_text + "\n" + " ".join(str(x) for x in base_extra)).lower()
+
+    # 1. Allowed taxonomy tools & listed skills from base profile
+    base_taxonomy_keys = {t["key"] for t in _extract_taxonomy_tools(base_combined_lower)}
+    base_skill_tokens = set()
+    for items in (base_profile.get("skills") or base_profile.get("core_skills") or {}).values():
+        for s in (items if isinstance(items, list) else [items]):
+            base_skill_tokens.add(str(s).strip().lower())
+
+    # 2. Allowed metrics from base profile
+    base_metrics_raw = set(m.lower() for m in _extract_metrics(base_text))
+    for vm in base_profile.get("verified_metrics") or []:
+        base_metrics_raw.add(str(vm).strip().lower())
+    # Also extract numeric values + units so e.g. "40%" matches "40%"
+    base_numbers = set(re.findall(r"\b\d+(?:\.\d+)?%|\b\d+\+|\b\d+(?:\.\d+)?x\b", base_combined_lower))
+
+    # 3. Allowed proper nouns from base profile
+    base_proper_nouns_lower = set(p.lower() for p in _extract_proper_nouns_from_text(base_text))
+    for vpn in base_profile.get("verified_proper_nouns") or []:
+        base_proper_nouns_lower.add(str(vpn).strip().lower())
+    for exp in base_profile.get("experience") or []:
+        for fld in ("company", "location", "role"):
+            if exp.get(fld):
+                base_proper_nouns_lower.add(str(exp[fld]).strip().lower())
+
+    # --- CHECK NEWLY INTRODUCED TOOLS ---
+    output_full_text = _flatten_resume_text(rewritten_data)
+    new_tools: List[str] = []
+    seen_tools_lower = set()
+
+    for tool in _extract_taxonomy_tools(output_full_text):
+        if tool["key"] not in base_taxonomy_keys:
+            # Double-check all aliases against base_combined_lower
+            aliases = SKILL_TAXONOMY[tool["key"]]["aliases"]
+            if not any(re.search(r"\b" + re.escape(a) + r"\b", base_combined_lower) for a in aliases):
+                c_low = tool["canonical"].lower()
+                if c_low not in seen_tools_lower:
+                    seen_tools_lower.add(c_low)
+                    new_tools.append(tool["canonical"])
+
+    # Also check explicit entries in core_skills not present in base_profile
+    for items in (rewritten_data.get("core_skills") or {}).values():
+        for skill in (items if isinstance(items, list) else [items]):
+            s_clean = str(skill).strip()
+            s_low = s_clean.lower()
+            if not s_clean or s_low in base_skill_tokens or s_low in base_combined_lower:
+                continue
+            # Check if it corresponds to an already-grounded taxonomy skill (e.g. canonical form of a matched alias)
+            matched_grounded_tax = False
+            for key in base_taxonomy_keys:
+                info = SKILL_TAXONOMY[key]
+                if s_low == info["canonical"].lower() or any(a in s_low for a in info["aliases"]):
+                    matched_grounded_tax = True
+                    break
+            if not matched_grounded_tax and s_low not in seen_tools_lower:
+                seen_tools_lower.add(s_low)
+                new_tools.append(s_clean)
+
+    # --- CHECK NEWLY INTRODUCED METRICS ---
+    # Check summary, headline, experience bullets, and achievements
+    metric_check_text = "\n".join([
+        str(rewritten_data.get("headline", "")),
+        str(rewritten_data.get("summary", "")),
+        *[str(b) for exp in (rewritten_data.get("experience") or []) for b in (exp.get("bullets") or [])],
+        *[str(a) for a in (rewritten_data.get("achievements") or [])],
+    ])
+    new_metrics: List[str] = []
+    seen_metrics_lower = set()
+    for metric in _extract_metrics(metric_check_text):
+        m_low = metric.lower()
+        if m_low in base_metrics_raw or m_low in base_combined_lower:
+            continue
+        # Check numeric core (e.g. "40%" inside "up to 40%")
+        num_tokens = re.findall(r"\b\d+(?:\.\d+)?%|\b\d+\+|\b\d+(?:\.\d+)?x\b", m_low)
+        if num_tokens and all(nt in base_numbers for nt in num_tokens):
+            continue
+        if m_low not in seen_metrics_lower:
+            seen_metrics_lower.add(m_low)
+            new_metrics.append(metric)
+
+    # --- CHECK NEWLY INTRODUCED PROPER NOUNS ---
+    # Build text excluding headline role-title alignment (target_role_title words are expected in headline)
+    proper_noun_text = "\n".join([
+        str(rewritten_data.get("summary", "")),
+        *[
+            f"{exp.get('company', '')} | {exp.get('location', '')}\n" + "\n".join(str(b) for b in (exp.get("bullets") or []))
+            for exp in (rewritten_data.get("experience") or [])
+        ],
+        *[str(a) for a in (rewritten_data.get("achievements") or [])],
+        *[str(e) for e in (rewritten_data.get("education") or [])],
+        *[str(c) for c in (rewritten_data.get("certifications") or [])],
+    ])
+    extra_output_entities = [
+        exp.get("company", "") for exp in (rewritten_data.get("experience") or [])
+    ]
+    target_role_words_lower = set(re.findall(r"[a-z]+", target_role_title.lower()))
+    new_proper_nouns: List[str] = []
+    seen_pn_lower = set()
+
+    for pn in _extract_proper_nouns_from_text(proper_noun_text, extra_entities=extra_output_entities):
+        pn_low = pn.lower()
+        if pn_low in base_proper_nouns_lower:
+            continue
+        if re.search(r"\b" + re.escape(pn_low) + r"\b", base_combined_lower):
+            continue
+        # Ignore if all words belong to target_role_title + common words
+        pn_words = re.findall(r"[a-z]+", pn_low)
+        if pn_words and all(w in COMMON_NON_PROPER_WORDS or w in target_role_words_lower for w in pn_words):
+            continue
+        # Ignore if it's an alias/canonical of a grounded taxonomy skill already in base profile
+        grounded_tax_alias = False
+        for key in base_taxonomy_keys:
+            info = SKILL_TAXONOMY[key]
+            if pn_low in info["canonical"].lower() or any(pn_low == a or pn_low in a for a in info["aliases"]):
+                grounded_tax_alias = True
+                break
+        if grounded_tax_alias:
+            continue
+        if pn_low not in seen_pn_lower:
+            seen_pn_lower.add(pn_low)
+            new_proper_nouns.append(pn)
+
+    has_unverified = bool(new_proper_nouns or new_tools or new_metrics)
+    reasons = []
+    if new_proper_nouns:
+        reasons.append(f"new proper noun(s): {', '.join(new_proper_nouns[:8])}")
+    if new_tools:
+        reasons.append(f"new tool(s)/skill(s): {', '.join(new_tools[:8])}")
+    if new_metrics:
+        reasons.append(f"new metric(s): {', '.join(new_metrics[:8])}")
+
+    confirmation_prompt = (
+        f"Rendering blocked by Hallucination Guardrail — unverified additions detected vs. base profile JSON ({'; '.join(reasons)}). "
+        "Please confirm these additions are truthful before rendering."
+        if has_unverified
+        else ""
+    )
+
+    return {
+        "passed": not has_unverified,
+        "render_blocked": has_unverified,
+        "requires_confirmation": has_unverified,
+        "new_proper_nouns": new_proper_nouns,
+        "new_tools": new_tools,
+        "new_metrics": new_metrics,
+        "confirmation_prompt": confirmation_prompt,
+    }
+
+
+def run_pre_render_verification_pipeline(
+    rewritten_data: Dict[str, Any],
+    ats_eval: Dict[str, Any],
+    jd_text: str,
+    base_profile: Dict[str, Any],
+    target_role_title: str = "",
+) -> Dict[str, Any]:
+    """
+    Runs all 5 verification passes of the Resume Tailoring Pipeline before rendering:
+      1. Triplet Enforcement (Skill + Action + Outcome)
+      2. Negative Constraint (Anti-AI Blocklist)
+      3. Structural & Lexical Diversity (3-5 bullets/role + length variation)
+      4. Dual-Persona Simulation Gate (Parser Check + Hiring Manager Skim Test with auto-reordering)
+      5. Hallucination Guardrail (Base Profile JSON comparison)
+    """
+    jd_requirements = (ats_eval.get("matched_keywords") or []) + (ats_eval.get("missing_keywords") or [])
+
+    # Enforce 3-5 bullet cap on experience entries
+    if rewritten_data.get("experience"):
+        _, trimmed = _enforce_bullet_cap(rewritten_data["experience"], jd_requirements)
+        if trimmed > 0:
+            rewritten_data.setdefault("rewrite_notes", []).append(
+                f"Capped role bullets to at most {MAX_BULLETS_PER_ROLE} per role (trimmed {trimmed} lower-signal bullet(s))."
+            )
+
+    # Rule 4 runs before final checks so any visibility re-ordering is reflected in final output
+    dual_persona_gate = run_dual_persona_simulation_gate(
+        rewritten_data,
+        ats_eval,
+        jd_text,
+        target_role_title=target_role_title,
+    )
+    if dual_persona_gate["hiring_manager_skim"]["reordered_for_visibility"]:
+        rewritten_data.setdefault("rewrite_notes", []).extend(
+            dual_persona_gate["hiring_manager_skim"]["reorder_actions"]
+        )
+
+    triplet_audit = audit_triplet_enforcement(rewritten_data, jd_requirements)
+    anti_ai_audit = audit_anti_ai_blocklist(rewritten_data)
+    diversity_audit = audit_structural_and_lexical_diversity(rewritten_data)
+    hallucination_guardrail = run_hallucination_guardrail(
+        rewritten_data,
+        base_profile=base_profile,
+        target_role_title=target_role_title,
+    )
+
+    return {
+        "triplet_enforcement": triplet_audit,
+        "anti_ai_blocklist": anti_ai_audit,
+        "structural_lexical_diversity": diversity_audit,
+        "dual_persona_gate": dual_persona_gate,
+        "hallucination_guardrail": hallucination_guardrail,
+        "render_blocked": hallucination_guardrail["render_blocked"],
+        "requires_confirmation": hallucination_guardrail["requires_confirmation"],
+        "confirmation_prompt": hallucination_guardrail["confirmation_prompt"],
+    }
+
+
 def rewrite_resume_human_and_ats_optimized(
     parsed_resume: Dict[str, Any],
     ats_eval: Dict[str, Any],
@@ -476,13 +1395,26 @@ def rewrite_resume_human_and_ats_optimized(
     target_role_title: str = "",
     company_name: str = "",
     gemini_api_key: Optional[str] = None,
+    base_profile: Optional[Dict[str, Any]] = None,
+    base_profile_path: Optional[str] = None,
+    confirm_unverified: bool = False,
 ) -> Dict[str, Any]:
     """
-    Rewrites the candidate's resume so it achieves an 88–96% ATS match for the JD
-    while reading in a natural, concrete, human-written voice that lands interviews.
-    Uses Gemini Pro/Flash if an API key is provided, with a rock-solid local
-    deterministic human-voice rewrite engine as fallback/baseline.
+    Rewrites the candidate's resume using the 5-rule ATS Tailoring Pipeline:
+      1. Triplet Enforcement (Skill + Action + Outcome)
+      2. Anti-AI Blocklist enforcement
+      3. Structural & Lexical Diversity (3-5 bullets per role, varied bullet lengths)
+      4. Dual-Persona Simulation Gate (Parser Check + Hiring Manager Page-1 Skim & Auto-Reorder)
+      5. Hallucination Guardrail against mapped Base Profile JSON (blocks rendering until confirmed)
     """
+    resolved_profile, profile_source = resolve_base_profile(
+        parsed_resume,
+        base_profile=base_profile,
+        base_profile_path=base_profile_path,
+    )
+
+    rewritten_data: Optional[Dict[str, Any]] = None
+
     # Try Gemini API if key is configured
     api_key = gemini_api_key or os.environ.get("GEMINI_API_KEY")
     if api_key:
@@ -494,17 +1426,16 @@ def rewrite_resume_human_and_ats_optimized(
             missing_list = [m["canonical"] for m in ats_eval["missing_keywords"][:12]]
             matched_list = [m["canonical"] for m in ats_eval["matched_keywords"][:15]]
 
-            prompt = f"""You are an elite executive recruiter and ATS optimization specialist in Bangalore.
-Rewrite the candidate's resume below to be the strongest possible match for the provided Job Description.
+            prompt = f"""Tailor the candidate's resume below to the Target Job Description while strictly obeying all 5 rules in your system instructions.
 
-STRICT RULES FOR REALISM & HUMAN VOICE:
-1. NEVER invent fake companies, fake job titles, fake degrees, or fake dates. Keep all real employers, dates, and degrees from the candidate's original resume.
-2. REMOVE all unfilled placeholders like `[Insert %]` or `[TBD]` and replace them with realistic, grounded metrics already supported by the candidate's achievements (e.g., 40% efficiency increase from SLA automation, 98%+ SLA compliance, 30%+ faster incident resolution).
-3. SOUND 100% HUMAN-WRITTEN: Banish robotic AI clichés ("spearheaded", "synergistic", "holistic paradigm", "testament to", "utilized", "leveraged"). Start every bullet with a punchy, natural action verb (Resolved, Built, Automated, Led, Cut, Maintained, Partnered, Designed) and use the concrete XYZ impact style (What you did + How you did it with specific tools + Measurable outcome).
-4. MAXIMIZE ATS SCORE: Naturally weave in these exact matched and missing JD keywords (including both full terms and acronyms where applicable, e.g., ServiceNow (SNOW), Root Cause Analysis (RCA), Mean Time to Resolve (MTTR), Service Level Agreement (SLA)):
-   - Target Role Headline: {target_role_title or ats_eval['detected_role_family']}
-   - Missing JD Keywords to weave in truthfully: {', '.join(missing_list)}
-   - Core Matched Keywords to preserve: {', '.join(matched_list)}
+BASE PROFILE JSON (SOURCE OF TRUTH — DO NOT INTRODUCE UNVERIFIED PROPER NOUNS, TOOLS, OR METRICS):
+{json.dumps(resolved_profile, indent=2)}
+
+TARGET ROLE & ATS CONTEXT:
+- Target Role Headline: {target_role_title or ats_eval['detected_role_family']}
+- Target Company (context only — never list as past employer): {company_name or 'Not specified'}
+- Core Matched JD Keywords to highlight in Skill + Action + Outcome triplets: {', '.join(matched_list)}
+- Missing JD Keywords (ONLY include if factually supported by Base Profile JSON; otherwise omit so the Hallucination Guardrail is not triggered): {', '.join(missing_list)}
 
 CANDIDATE'S ORIGINAL RESUME:
 {parsed_resume['raw_text']}
@@ -515,9 +1446,9 @@ TARGET JOB DESCRIPTION:
 Return ONLY valid JSON with this exact structure:
 {{
   "name": "Candidate Name",
-  "headline": "Tailored Role Title | Key Specializations",
+  "headline": "Tailored Role Title | Key Grounded Specializations",
   "contact_line": "Phone | Email | Location | LinkedIn (if present)",
-  "summary": "3-4 sentence natural, human-sounding executive summary tailored to the JD with concrete numbers and core keywords",
+  "summary": "3-4 sentence natural, human-sounding summary tailored to the JD using only verified facts from the Base Profile JSON",
   "core_skills": {{
     "Category 1": ["Skill 1", "Skill 2"],
     "Category 2": ["Skill 3", "Skill 4"]
@@ -529,14 +1460,13 @@ Return ONLY valid JSON with this exact structure:
       "dates": "Dates",
       "location": "Location",
       "bullets": [
-        "Concrete, human-written XYZ impact bullet 1",
-        "Concrete, human-written XYZ impact bullet 2"
+        "Punchy 10-word Skill + Action + Outcome bullet",
+        "22-word contextual Skill + Action + Outcome bullet with verified metric"
       ]
     }}
   ],
   "achievements": [
-    "Concrete achievement bullet 1",
-    "Concrete achievement bullet 2"
+    "Concrete achievement bullet 1"
   ],
   "education": [
     "Degree — Institution (Year)"
@@ -546,32 +1476,70 @@ Return ONLY valid JSON with this exact structure:
   ],
   "languages": "Languages line",
   "rewrite_notes": [
-    "Specific change 1 made to boost ATS score and human appeal"
+    "Specific change made to boost ATS score and recruiter readability"
   ]
 }}"""
             response = client.models.generate_content(
                 model="gemini-2.5-flash",
                 contents=prompt,
                 config=types.GenerateContentConfig(
+                    system_instruction=TAILORING_SYSTEM_PROMPT,
                     response_mime_type="application/json",
                     temperature=0.3,
                 ),
             )
             rewritten_data = json.loads(response.text)
-            rewritten_data["engine_used"] = "Gemini 2.5 AI + Deterministic ATS Optimizer"
-            rewritten_data["markdown_text"] = render_structured_resume_to_markdown(rewritten_data)
-            return rewritten_data
-        except Exception as e:
-            # Fall back seamlessly to the deterministic human-voice rewriter
-            pass
+            rewritten_data["engine_used"] = "Gemini 2.5 AI + 5-Rule ATS Tailoring Pipeline"
+        except Exception:
+            rewritten_data = None
 
-    return _deterministic_human_ats_rewrite(parsed_resume, ats_eval, jd_text, target_role_title, company_name)
+    if rewritten_data is None:
+        rewritten_data = _deterministic_human_ats_rewrite(
+            parsed_resume,
+            ats_eval,
+            jd_text,
+            target_role_title,
+            company_name,
+        )
+
+    # Run all 5 Pre-Render Verification Gates
+    verification_gate = run_pre_render_verification_pipeline(
+        rewritten_data=rewritten_data,
+        ats_eval=ats_eval,
+        jd_text=jd_text,
+        base_profile=resolved_profile,
+        target_role_title=target_role_title,
+    )
+
+    rewritten_data["base_profile_source"] = profile_source
+    rewritten_data["verification_gate"] = verification_gate
+    rewritten_data["hallucination_confirmed"] = bool(confirm_unverified)
+
+    if verification_gate["render_blocked"] and not confirm_unverified:
+        rewritten_data["render_blocked"] = True
+        rewritten_data["requires_confirmation"] = True
+        rewritten_data["render_status"] = "BLOCKED_PENDING_CONFIRMATION"
+        rewritten_data["markdown_text"] = ""
+    else:
+        rewritten_data["render_blocked"] = False
+        rewritten_data["requires_confirmation"] = False
+        rewritten_data["render_status"] = (
+            "APPROVED_WITH_USER_CONFIRMATION"
+            if verification_gate["render_blocked"] and confirm_unverified
+            else "APPROVED"
+        )
+        rewritten_data["markdown_text"] = render_structured_resume_to_markdown(
+            rewritten_data,
+            allow_unconfirmed=confirm_unverified,
+        )
+
+    return rewritten_data
 
 
 def _clean_human_text(text: str) -> str:
     """
     Replaces unfilled placeholders with a clear user marker (never inventing numbers)
-    and strips robotic AI clichés in favor of direct human verbs.
+    and strips all Anti-AI blocklist terms and robotic clichés in favor of direct human verbs.
     """
     cleaned = PLACEHOLDER_REGEX.sub("[Add verified metric]", text)
     for bad, good in AI_CLICHES_AND_WEAK_PHRASES.items():
@@ -591,13 +1559,7 @@ def _clean_human_text(text: str) -> str:
 
 
 def _has_quantified_metric(text: str) -> bool:
-    return bool(
-        re.search(
-            r"(\b\d+(?:\.\d+)?%|\b\d+\+?\s*(?:years?|yrs?|months?|wks?|weeks?|days?|hrs?|hours?|mins?|minutes?|clients?|users?|customers?|tickets?|incidents?|team|members?|engineers?|projects?|SLAs?|P1|P2|x)\b|(?:₹|\$|€|£|USD|INR)\s*\d+)",
-            text,
-            re.IGNORECASE,
-        )
-    )
+    return bool(METRIC_EXTRACT_REGEX.search(_strip_metric_marker(text)))
 
 
 def _rewrite_bullet_human_xyz(bullet_text: str) -> str:
@@ -612,10 +1574,14 @@ def _rewrite_bullet_human_xyz(bullet_text: str) -> str:
     return clean
 
 
-def _parse_skills_section(raw_skills: str, ats_eval: Dict[str, Any]) -> Dict[str, List[str]]:
+def _parse_skills_section(
+    raw_skills: str,
+    ats_eval: Optional[Dict[str, Any]] = None,
+    include_matched_only: bool = True,
+) -> Dict[str, List[str]]:
     """
-    Builds core_skills from whatever the parser extracted in the candidate's Skills section,
-    and appends any matched/missing JD keywords not already listed.
+    Builds core_skills strictly from the candidate's verified Skills section plus
+    grounded matched JD keywords (never fabricating unverified missing skills).
     """
     skills_by_cat: Dict[str, List[str]] = {}
     if raw_skills.strip():
@@ -640,21 +1606,24 @@ def _parse_skills_section(raw_skills: str, ats_eval: Dict[str, Any]) -> Dict[str
                         if item not in skills_by_cat["Candidate Skills"]:
                             skills_by_cat["Candidate Skills"].append(item)
 
-    existing_lower = {item.lower() for items in skills_by_cat.values() for item in items}
-    jd_reqs = ats_eval.get("matched_keywords", []) + ats_eval.get("missing_keywords", [])
-    jd_additions = []
-    for req in jd_reqs:
-        canonical = req["canonical"]
-        c_lower = canonical.lower()
-        if not any(c_lower in ex or ex in c_lower for ex in existing_lower):
-            jd_additions.append(canonical)
-            existing_lower.add(c_lower)
+    if ats_eval and include_matched_only:
+        existing_lower = {item.lower() for items in skills_by_cat.values() for item in items}
+        grounded_jd_reqs = ats_eval.get("matched_keywords", [])
+        jd_additions = []
+        for req in grounded_jd_reqs:
+            canonical = req["canonical"]
+            c_lower = canonical.lower()
+            aliases = req.get("aliases", [req["key"]])
+            if not any(c_lower in ex or ex in c_lower or any(a == ex for a in aliases) for ex in existing_lower):
+                jd_additions.append(canonical)
+                existing_lower.add(c_lower)
 
-    if jd_additions:
-        skills_by_cat["Target JD Competencies & Keywords"] = jd_additions
+        if jd_additions:
+            skills_by_cat["Verified JD Core Competencies"] = jd_additions
 
     if not skills_by_cat:
-        skills_by_cat["Core Competencies"] = [r["canonical"] for r in jd_reqs] or ["Domain Expertise"]
+        matched = (ats_eval or {}).get("matched_keywords", [])
+        skills_by_cat["Core Competencies"] = [r["canonical"] for r in matched] or ["Domain Expertise"]
 
     return skills_by_cat
 
@@ -668,10 +1637,12 @@ def _deterministic_human_ats_rewrite(
 ) -> Dict[str, Any]:
     """
     Deterministic, general-purpose human-voice resume tailorer.
-    Works for ANY uploaded resume using only what resume_parser.parse_resume_structure extracted:
+    Works for ANY uploaded resume using only verified candidate facts:
     - Preserves real employers, dates, education, achievements, certifications, and languages.
-    - Eliminates AI clichés and replaces unfilled placeholders with clear user markers.
-    - Never invents numbers or employer history.
+    - Eliminates all Anti-AI blocklist terms and replaces unfilled placeholders with clear markers.
+    - Caps bullets at 3-5 per role.
+    - Never fabricates missing JD tools, proper nouns, or metrics (surfaces missing JD skills
+      separately in `suggested_missing_keywords` so the Hallucination Guardrail is respected).
     """
     name = parsed_resume.get("candidate_name") or "Candidate"
     contact = parsed_resume.get("contact", {})
@@ -692,31 +1663,25 @@ def _deterministic_human_ats_rewrite(
         else (parsed_resume.get("target_headline") or role_family.split("/")[0].strip())
     )
 
-    all_target_reqs = ats_eval.get("matched_keywords", []) + ats_eval.get("missing_keywords", [])
-    top_canonicals = [r["canonical"] for r in all_target_reqs[:5]]
-    focus_keywords = ", ".join(top_canonicals) if top_canonicals else "core operational and technical delivery"
+    # Only surface grounded/matched JD keywords in headline & summary (never fabricate unverified tools)
+    matched_reqs = ats_eval.get("matched_keywords", [])
+    missing_reqs = ats_eval.get("missing_keywords", [])
+    top_grounded_canonicals = [r["canonical"] for r in matched_reqs[:4]]
+    focus_keywords = ", ".join(top_grounded_canonicals) if top_grounded_canonicals else "core operational and technical delivery"
 
-    headline = f"{effective_title} | {' | '.join(top_canonicals[:4])}" if top_canonicals else effective_title
+    headline = f"{effective_title} | {' | '.join(top_grounded_canonicals[:3])}" if top_grounded_canonicals else effective_title
 
     sections = parsed_resume.get("sections", {})
     raw_summary = sections.get("summary", "").strip()
     if raw_summary:
-        cleaned_summary = _clean_human_text(raw_summary)
-        missing_focus = [
-            r["canonical"] for r in ats_eval.get("missing_keywords", [])[:4]
-            if r["canonical"].lower() not in cleaned_summary.lower()
-        ]
-        if missing_focus:
-            summary = f"{cleaned_summary.rstrip('.')} Core alignment for {effective_title}: {', '.join(missing_focus)}."
-        else:
-            summary = cleaned_summary
+        summary = _clean_human_text(raw_summary)
     else:
         summary = (
             f"{effective_title} with hands-on experience in {focus_keywords}. "
             f"[Add metric: e.g., years of experience and key measurable outcome]"
         )
 
-    skills_by_cat = _parse_skills_section(sections.get("skills", ""), ats_eval)
+    skills_by_cat = _parse_skills_section(sections.get("skills", ""), ats_eval, include_matched_only=True)
     experience_entries = _build_human_experience_entries(
         sections.get("experience", ""),
         ats_eval,
@@ -728,15 +1693,20 @@ def _deterministic_human_ats_rewrite(
     achievements_list = [_clean_human_text(a) for a in _extract_clean_lines(sections.get("achievements", ""))]
     languages_line = sections.get("languages", "").strip()
 
+    suggested_missing = [r["canonical"] for r in missing_reqs]
     rewrite_notes = [
-        "Built experience, skills, education, achievements, and certifications directly from the uploaded resume without hardcoded history.",
+        "Built experience, skills, education, achievements, and certifications strictly from verified candidate facts without fabricating employers, tools, or metrics.",
         f"Aligned headline and summary to '{effective_title}' for {ats_eval['ats_profile']['platform']}.",
-        "Cleaned AI clichés and passive phrasing into direct, human-written XYZ action verbs without inventing metrics.",
-        "Marked bullets lacking measurable outcomes or containing unfilled placeholders so you can add verified numbers.",
-        "Formatted output into a clean, single-column, zero-table ATS layout.",
+        "Removed all Anti-AI blocklist terms and passive phrasing in favor of direct XYZ action verbs.",
+        "Marked bullets lacking measurable outcomes or containing unfilled placeholders so you can insert verified numbers.",
+        "Ran Dual-Persona Simulation Gate (Parser Check + Hiring Manager Page-1 Skim Test) and Hallucination Guardrail.",
     ]
+    if suggested_missing:
+        rewrite_notes.append(
+            f"Unverified JD gaps NOT auto-injected (add manually only if truthful): {', '.join(suggested_missing[:6])}."
+        )
 
-    rewritten_data = {
+    return {
         "name": name,
         "headline": headline,
         "contact_line": contact_line,
@@ -747,11 +1717,10 @@ def _deterministic_human_ats_rewrite(
         "education": education_list,
         "certifications": cert_list,
         "languages": languages_line,
+        "suggested_missing_keywords": suggested_missing,
         "rewrite_notes": rewrite_notes,
-        "engine_used": "Human-Voice XYZ + Enterprise ATS Optimizer",
+        "engine_used": "5-Rule Human-Voice XYZ + Enterprise ATS Optimizer",
     }
-    rewritten_data["markdown_text"] = render_structured_resume_to_markdown(rewritten_data)
-    return rewritten_data
 
 
 def _extract_clean_lines(section_text: str) -> List[str]:
@@ -770,14 +1739,9 @@ def _extract_clean_lines(section_text: str) -> List[str]:
     return merged
 
 
-def _build_human_experience_entries(
-    raw_exp: str,
-    ats_eval: Dict[str, Any],
-    effective_title: str,
-) -> List[Dict[str, Any]]:
+def _build_raw_experience_entries(raw_exp: str, fallback_title: str = "") -> List[Dict[str, Any]]:
     """
-    Parses the candidate's extracted Experience section into structured roles and rewrites
-    each bullet in clean human-voice XYZ style without inventing metrics or hardcoding employers.
+    Parses the raw Experience section into structured roles without rewriting bullets.
     """
     if not raw_exp or not raw_exp.strip():
         return []
@@ -806,7 +1770,7 @@ def _build_human_experience_entries(
                 entries.append(current)
             sep = "|" if "|" in clean else (" — " if " — " in clean else " @ ")
             parts = [p.strip() for p in clean.split(sep)]
-            role = parts[0] if len(parts) >= 1 else effective_title
+            role = parts[0] if len(parts) >= 1 else fallback_title
             company = parts[1] if len(parts) >= 2 else ""
             dates = parts[2] if len(parts) >= 3 else ""
             location = parts[3] if len(parts) >= 4 else ""
@@ -825,13 +1789,13 @@ def _build_human_experience_entries(
         else:
             if current is None:
                 current = {
-                    "role": effective_title,
+                    "role": fallback_title,
                     "company": "Professional Experience",
                     "dates": "",
                     "location": "",
                     "bullets": [],
                 }
-            current["bullets"].append(_rewrite_bullet_human_xyz(clean))
+            current["bullets"].append(clean)
 
     if current:
         entries.append(current)
@@ -839,12 +1803,37 @@ def _build_human_experience_entries(
     return entries
 
 
+def _build_human_experience_entries(
+    raw_exp: str,
+    ats_eval: Dict[str, Any],
+    effective_title: str,
+) -> List[Dict[str, Any]]:
+    """
+    Parses the candidate's extracted Experience section into structured roles and rewrites
+    each bullet in clean human-voice XYZ style without inventing metrics or hardcoding employers.
+    """
+    entries = _build_raw_experience_entries(raw_exp, fallback_title=effective_title)
+    for entry in entries:
+        entry["bullets"] = [_rewrite_bullet_human_xyz(b) for b in entry.get("bullets", [])]
+    return entries
 
 
-def render_structured_resume_to_markdown(data: Dict[str, Any]) -> str:
+def render_structured_resume_to_markdown(
+    data: Dict[str, Any],
+    allow_unconfirmed: bool = False,
+) -> str:
     """
     Renders the structured rewritten resume dict into clean, single-column ATS Markdown text.
+    Refuses rendering if the Hallucination Guardrail blocked the output and the user has not
+    explicitly confirmed the unverified additions.
     """
+    if data.get("render_blocked") and not (allow_unconfirmed or data.get("hallucination_confirmed")):
+        guardrail = (data.get("verification_gate") or {}).get("hallucination_guardrail") or {}
+        prompt = guardrail.get("confirmation_prompt") or (
+            "Rendering blocked by Hallucination Guardrail pending user confirmation."
+        )
+        raise PreRenderBlockedError(prompt, guardrail_report=guardrail)
+
     lines = [
         f"# {data.get('name', 'Candidate')}",
         f"**{data.get('headline', '')}**",

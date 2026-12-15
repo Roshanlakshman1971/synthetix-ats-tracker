@@ -15,6 +15,8 @@ from datetime import datetime
 from typing import Dict, Any
 from xml.sax.saxutils import escape
 
+from ats_engine import PreRenderBlockedError, render_structured_resume_to_markdown
+
 try:
     import docx
     from docx.shared import Pt, Inches, RGBColor
@@ -23,12 +25,23 @@ except ImportError:
     docx = None
 
 
-def generate_ats_docx_bytes(resume_data: Dict[str, Any]) -> bytes:
+def _assert_render_allowed(resume_data: Dict[str, Any], allow_unconfirmed: bool = False) -> None:
+    if resume_data.get("render_blocked") and not (allow_unconfirmed or resume_data.get("hallucination_confirmed")):
+        guardrail = (resume_data.get("verification_gate") or {}).get("hallucination_guardrail") or {}
+        prompt = guardrail.get("confirmation_prompt") or (
+            "Rendering blocked by Hallucination Guardrail — confirm unverified additions before exporting."
+        )
+        raise PreRenderBlockedError(prompt, guardrail_report=guardrail)
+
+
+def generate_ats_docx_bytes(resume_data: Dict[str, Any], allow_unconfirmed: bool = False) -> bytes:
     """
     Builds a clean, single-column, ATS-friendly Word Document (.docx) in memory
     and returns raw bytes. Uses python-docx if installed, or falls back to a
     native OpenXML (.docx) builder using Python's standard library.
+    Refuses rendering when blocked by the Hallucination Guardrail unless confirmed.
     """
+    _assert_render_allowed(resume_data, allow_unconfirmed=allow_unconfirmed)
     if docx is not None:
         return _generate_docx_with_python_docx(resume_data)
     return _generate_docx_native_openxml(resume_data)
@@ -244,10 +257,13 @@ def save_tailored_resume_files(
     output_dir: str,
     target_role_title: str = "",
     company_name: str = "",
+    allow_unconfirmed: bool = False,
 ) -> Dict[str, str]:
     """
     Saves tailored resume files (.docx, .md, .txt) into output_dir and returns their file paths.
+    Refuses rendering when blocked by the Hallucination Guardrail unless explicitly confirmed.
     """
+    _assert_render_allowed(resume_data, allow_unconfirmed=allow_unconfirmed)
     os.makedirs(output_dir, exist_ok=True)
     slug_parts = [
         re.sub(r"[^a-zA-Z0-9]+", "_", resume_data.get("name", "Roshan_L")).strip("_"),
@@ -263,10 +279,13 @@ def save_tailored_resume_files(
     base_name = "_".join(slug_parts) + f"_{timestamp}"
 
     paths = {}
-    md_text = resume_data.get("markdown_text", "")
+    md_text = resume_data.get("markdown_text") or render_structured_resume_to_markdown(
+        resume_data,
+        allow_unconfirmed=allow_unconfirmed,
+    )
 
     # Save DOCX (Always works via python-docx or native OpenXML fallback)
-    docx_bytes = generate_ats_docx_bytes(resume_data)
+    docx_bytes = generate_ats_docx_bytes(resume_data, allow_unconfirmed=allow_unconfirmed)
     docx_path = os.path.join(output_dir, f"{base_name}.docx")
     with open(docx_path, "wb") as f:
         f.write(docx_bytes)

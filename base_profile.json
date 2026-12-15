@@ -1,0 +1,156 @@
+{
+  "schema_version": "1.0",
+  "source_resume": "sample_roshan_resume.md",
+  "name": "ROSHAN L",
+  "headline": "Data Analyst",
+  "contact": {
+    "phone": "7338133357",
+    "email": "roshanlakshman1971@gmail.com",
+    "location": "Bangalore",
+    "linkedin": ""
+  },
+  "summary": "Results-driven Incident Manager with 7+ years of experience leading cross-functional teams through high-severity (P1/P2) technical and operational crises. Adept at driving Root Cause Analysis (RCA) and implementing ITIL-aligned processes to ensure maximum system availability and business continuity.",
+  "experience": [
+    {
+      "role": "Senior Administrator",
+      "company": "Wipro Technology",
+      "dates": "4/2025 - present",
+      "location": "Bangalore, India",
+      "bullets": [
+        "Core Technical Support: Provided comprehensive L1/L2 remote desktop support for global enterprise clients, utilizing ServiceNow (SNOW) to efficiently troubleshoot and resolve complex issues across Windows operating systems, MS 365 Office suites, and SharePoint environments.",
+        "Identity & Security Management: Managed user provisioning, role-based access control, and endpoint security protocols via Azure Active Directory, ensuring secure remote connectivity and zero-trust compliance for distributed workforces.",
+        "SLA Compliance & Escalation (Achievement): Served as a primary escalation point for critical, high-priority incidents, consistently maintaining an aggressive SLA compliance rate and delivering optimal performance to ensure minimal downtime for client systems.",
+        "Workflow Optimization (Achievement): Streamlined daily support operations by leveraging automation principles for routine ticket resolutions and auto-populating diagnostic details, which significantly reduced manual effort and increased overall team efficiency by up to 40%."
+      ]
+    },
+    {
+      "role": "Technical Analyst",
+      "company": "DXC Technology",
+      "dates": "01/2024 - 2/2025",
+      "location": "Bangalore, India",
+      "bullets": [
+        "Provided technical support to Microsoft clients, resolving issues related to operating systems, SharePoint, Power BI, MS 365 Office, and Azure Active Directory.",
+        "Collaborated with teams to troubleshoot and resolve technical challenges, ensuring minimal downtime and optimal performance for client systems.",
+        "Utilized tools such as ServiceNow (SNOW), Java, and SQL to deliver effective solutions.",
+        "Recognized as the top performer of the year for exceptional service and technical expertise."
+      ]
+    },
+    {
+      "role": "Process associate",
+      "company": "Hewlett Packard Enterprise",
+      "dates": "11/2022 - 12/2023",
+      "location": "Bangalore, India",
+      "bullets": [
+        "Served as an Escalation Manager, effectively addressing and resolving high-priority issues to maintain service excellence.",
+        "Designed and implemented an automation tool to streamline Service Level Agreement (SLA) management, reducing manual effort and ensuring SLA compliance.",
+        "Increased operational efficiency by auto-populating relevant details and minimizing task completion steps.",
+        "Developed solutions leveraging tools such as SharePoint, Power Automate, Power BI, ServiceNow, Excel, SQL, and Python to support data analytics and workflow optimization.",
+        "Spearheaded the development of a Service Level Agreement tool, significantly enhancing team productivity and reducing errors."
+      ]
+    }
+  ],
+  "skills": {
+    "Technical Skills": [
+      "Python",
+      "Java",
+      "Power BI",
+      "SQL",
+      "Excel",
+      "Tableau",
+      "Power Automate",
+      "SharePoint",
+      "ServiceNow",
+      "SNOW",
+      "Salesforce",
+      "Azure Active Directory",
+      "MS 365 Office",
+      "Windows",
+      "ITIL",
+      "Root Cause Analysis",
+      "RCA",
+      "Mean Time to Resolve",
+      "MTTR",
+      "Service Level Agreement",
+      "SLA",
+      "Role-Based Access Control",
+      "RBAC",
+      "Incident Management",
+      "Escalation Management",
+      "Business Continuity"
+    ],
+    "Soft Skills": [
+      "Problem-Solving",
+      "Communication",
+      "Time Management",
+      "Attention to Detail",
+      "Leadership"
+    ]
+  },
+  "achievements": [
+    "State Level Football Player: Was a captain of the team and lead the team to victory with my leadership skills.",
+    "Created SLA automation tool: Increased the team's efficiency in production by 40%."
+  ],
+  "education": [
+    "PGDA in Data Analytics and Machine Learning — Imarticus Learning | 2023",
+    "BCA in Data Analytics — Jain University | 2022"
+  ],
+  "certifications": [
+    "Using Python for Automation (2019)",
+    "Python Data Analysis (2020)",
+    "Master Python for Data Science",
+    "Data Cleaning and Manipulating with Python in Excel",
+    "Data Fluency: Exploring and Describing Data (2019)",
+    "Master Excel for Data Science"
+  ],
+  "languages": "Kannada (Native), Hindi (Advanced), Telugu (Proficient), Tamil (Advanced), English (Proficient)",
+  "verified_proper_nouns": [
+    "Roshan L",
+    "Bangalore",
+    "India",
+    "Wipro Technology",
+    "Wipro",
+    "DXC Technology",
+    "DXC",
+    "Hewlett Packard Enterprise",
+    "HPE",
+    "Microsoft",
+    "Imarticus Learning",
+    "Jain University",
+    "ServiceNow",
+    "SNOW",
+    "Windows",
+    "MS 365",
+    "Office 365",
+    "SharePoint",
+    "Azure Active Directory",
+    "Azure AD",
+    "Power BI",
+    "Power Automate",
+    "Java",
+    "SQL",
+    "Python",
+    "Excel",
+    "Tableau",
+    "Salesforce",
+    "ITIL",
+    "PGDA",
+    "BCA",
+    "Kannada",
+    "Hindi",
+    "Telugu",
+    "Tamil",
+    "English"
+  ],
+  "verified_metrics": [
+    "7+ years",
+    "40%",
+    "P1/P2",
+    "L1/L2",
+    "2019",
+    "2020",
+    "2022",
+    "2023",
+    "2024",
+    "2025"
+  ]
+}

@@ -816,13 +816,20 @@ Requirements & Technical Scope:
 
     const AI_CLICHES_AND_WEAK_PHRASES = {
       "spearheaded": "Led / Built",
+      "orchestrated": "Coordinated / Led",
+      "leveraged": "Used",
+      "leveraging": "using",
+      "delved": "Analyzed",
+      "delve": "analyze",
+      "testament to": "proven by",
+      "fostered": "Built",
+      "foster": "build",
+      "pivotal": "key",
+      "synergy": "cross-functional alignment",
       "synergistic": "cross-functional",
       "paradigm": "framework",
       "holistic": "end-to-end",
       "utilized": "Used",
-      "leveraging": "using",
-      "leveraged": "Used",
-      "testament to": "proven by",
       "passionate about": "focused on",
       "responsible for": "Managed / Delivered",
       "duties included": "Delivered",
@@ -1474,7 +1481,11 @@ Requirements & Technical Scope:
         languages: bt.languages || "",
         markdown: bt.markdown_text || bt.markdown || "",
         effectiveRole: roleTitle,
-        effectiveCompany: companyName
+        effectiveCompany: companyName,
+        verification_gate: bt.verification_gate || null,
+        render_blocked: Boolean(bt.render_blocked),
+        requires_confirmation: Boolean(bt.requires_confirmation),
+        hallucination_confirmed: Boolean(bt.hallucination_confirmed)
       };
     }
 
@@ -1580,12 +1591,16 @@ Requirements & Technical Scope:
       const parserWarnLine = (parsed.auditIssues || []).filter(i => !i.includes("placeholder")).slice(0, 2).map(w =>
         `<span class="text-tertiary">[Parser Audit]: ${escapeHtml(w)}</span><br/>`
       ).join("");
+      const vg = tailored && tailored.verification_gate ? tailored.verification_gate : null;
+      const gateLine = vg
+        ? `<span class="${vg.render_blocked ? "text-tertiary font-semibold" : "text-secondary"}">[Pre-Render Gate]: Anti-AI=${vg.anti_ai_blocklist && vg.anti_ai_blocklist.passed ? "PASS" : "FLAG"} | Parser=${vg.dual_persona_gate && vg.dual_persona_gate.parser_check && vg.dual_persona_gate.parser_check.passed ? "PASS" : "REVIEW"} | Guardrail=${vg.render_blocked ? "BLOCKED (Confirmation Required)" : "PASS"}</span><br/>`
+        : "";
 
       snippetBox.innerHTML = `
         <p class="text-secondary font-semibold text-[11px] mb-1">// OCR/LEXICAL TREE EXTRACTION LOG:</p>
         [Parsed Contact]: ${escapeHtml(parsed.name)} | ${escapeHtml(parsed.location)} | ${escapeHtml(parsed.email || "No email")} | ${escapeHtml(parsed.phone || "No phone")}<br/>
         [Headline]: ${escapeHtml(parsed.headline || "Not detected")} (${parsed.quantifiedBulletsCount} quantified bullets, ${parsed.metricCount} metrics)<br/>
-        ${blockerLine}${clicheLine}${parserWarnLine}
+        ${blockerLine}${clicheLine}${parserWarnLine}${gateLine}
       `;
 
       state.evalBefore = evalBefore;
@@ -1887,6 +1902,16 @@ Requirements & Technical Scope:
     }
 
     async function fetchServerDocxOrFallback(d) {
+      if (d.render_blocked && !d.hallucination_confirmed) {
+        const msg = (d.verification_gate && d.verification_gate.confirmation_prompt)
+          || "Hallucination Guardrail flagged unverified proper nouns, tools, or metrics. Confirm these additions before rendering?";
+        const approved = window.confirm(msg);
+        if (!approved) {
+          throw new Error("Rendering cancelled by Hallucination Guardrail pending confirmation.");
+        }
+        d.hallucination_confirmed = true;
+        d.render_blocked = false;
+      }
       const payload = {
         name: d.name,
         headline: d.headline,
@@ -1897,7 +1922,10 @@ Requirements & Technical Scope:
         achievements: d.achievements,
         education: d.education,
         certifications: d.certifications,
-        languages: d.languages
+        languages: d.languages,
+        render_blocked: Boolean(d.render_blocked),
+        hallucination_confirmed: Boolean(d.hallucination_confirmed),
+        verification_gate: d.verification_gate || null
       };
       if (window.location.protocol.startsWith("http")) {
         try {
