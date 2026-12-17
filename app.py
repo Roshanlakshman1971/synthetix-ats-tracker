@@ -28,9 +28,37 @@ st.set_page_config(
 OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
 SAMPLE_RESUME_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sample_roshan_resume.md")
 
+# Initialize session state for clean reset support
+if "uploader_key" not in st.session_state:
+    st.session_state["uploader_key"] = 0
+if "use_preloaded" not in st.session_state:
+    st.session_state["use_preloaded"] = os.path.exists(SAMPLE_RESUME_PATH)
+if "target_role_title" not in st.session_state:
+    st.session_state["target_role_title"] = ""
+if "company_name" not in st.session_state:
+    st.session_state["company_name"] = ""
+if "jd_text" not in st.session_state:
+    st.session_state["jd_text"] = ""
+if "confirm_unverified" not in st.session_state:
+    st.session_state["confirm_unverified"] = False
+
+
+def reset_all_app_data():
+    st.session_state["uploader_key"] += 1
+    st.session_state["use_preloaded"] = False
+    st.session_state["target_role_title"] = ""
+    st.session_state["company_name"] = ""
+    st.session_state["jd_text"] = ""
+    st.session_state["confirm_unverified"] = False
+    st.session_state["was_reset"] = True
+
+
 # Sidebar Configuration
 with st.sidebar:
     st.title("⚙️ ATS Engine Settings")
+    if st.button("🔄 Reset All Data (Start Fresh)", type="secondary", use_container_width=True, on_click=reset_all_app_data):
+        st.rerun()
+    st.markdown("---")
     st.caption("Configure optional Gemini AI deep rewriting or run 100% locally.")
     gemini_key = st.text_input(
         "Gemini API Key (Optional)",
@@ -45,7 +73,7 @@ with st.sidebar:
     )
     confirm_unverified = st.checkbox(
         "Allow rendering after confirming unverified additions",
-        value=False,
+        key="confirm_unverified",
         help="Keep unchecked so the Hallucination Guardrail blocks rendering if new proper nouns, tools, or metrics appear.",
     )
     st.markdown("---")
@@ -57,7 +85,17 @@ with st.sidebar:
         "- **Naukri RMS / Enterprise Hybrid**"
     )
 
-st.title("🎯 Live ATS Tracker & Human Resume Rewriter")
+title_col, reset_col = st.columns([4, 1])
+with title_col:
+    st.title("🎯 Live ATS Tracker & Human Resume Rewriter")
+with reset_col:
+    st.write("")
+    if st.button("🔄 Reset All", key="top_reset_all_btn", use_container_width=True, on_click=reset_all_app_data):
+        st.rerun()
+
+if st.session_state.pop("was_reset", False):
+    st.info("Workspace reset! Upload a new resume and enter a new Job Description to begin.")
+
 st.markdown(
     "**Step 1:** Scan your resume → **Step 2:** Paste the Job Description → "
     "**Step 3:** Get your multi-factor ATS Score → **Step 4:** Generate a tailored, human-written resume file (`.docx`, `.md`, `.txt`) ready to land the interview."
@@ -73,11 +111,12 @@ with col_up1:
     uploaded_file = st.file_uploader(
         "Upload your current resume (.pdf, .docx, .txt, or .md)",
         type=["pdf", "docx", "txt", "md"],
+        key=f"resume_uploader_{st.session_state['uploader_key']}",
     )
 with col_up2:
     use_preloaded = st.checkbox(
         "Use Roshan's baseline resume (`Roshan_New_resume`)",
-        value=(uploaded_file is None and os.path.exists(SAMPLE_RESUME_PATH)),
+        key="use_preloaded",
     )
 
 parsed_resume = None
@@ -118,16 +157,19 @@ if parsed_resume:
     with c_role:
         target_role_title = st.text_input(
             "Target Job Title (e.g., Incident Manager, Data Analyst, Project Manager)",
+            key="target_role_title",
             placeholder="Incident Manager / Data Analyst",
         )
     with c_comp:
         company_name = st.text_input(
             "Target Company Name (Optional)",
+            key="company_name",
             placeholder="e.g., Microsoft, Wipro, ANZ, Target",
         )
 
     jd_text = st.text_area(
         "Paste Full Job Description (Responsibilities, Requirements, Skills)",
+        key="jd_text",
         height=220,
         placeholder="Paste the complete job posting here...",
     )

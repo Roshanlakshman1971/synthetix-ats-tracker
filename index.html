@@ -186,7 +186,11 @@
         <a class="nav-link px-space-md py-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all font-label-lg text-label-lg" data-target="module-scorecard" href="#module-scorecard">ATS Benchmarks</a>
       </nav>
 
-      <div class="flex items-center gap-space-md">
+      <div class="flex items-center gap-space-sm sm:gap-space-md">
+        <button id="resetAllTopBtn" class="inline-flex items-center gap-space-xs px-space-sm sm:px-space-md py-space-xs rounded-lg bg-error-container/30 text-error border border-error/30 font-label-lg text-label-lg font-semibold hover:bg-error hover:text-on-error transition-all" type="button" title="Reset all resume, JD, and score data to start fresh">
+          <span class="material-symbols-outlined text-[18px]">restart_alt</span>
+          <span>Reset All</span>
+        </button>
         <button id="loadBaselineTopBtn" class="hidden sm:inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-primary-container text-on-primary-container font-label-lg text-label-lg font-semibold hover:bg-primary hover:text-on-primary transition-all shadow-[0_4px_14px_rgba(128,131,255,0.3)]" type="button" title="Load Roshan's Baseline Resume & Run ATS">
           <span class="material-symbols-outlined text-[18px]">bolt</span>
           <span>Load Roshan's Profile</span>
@@ -291,7 +295,11 @@
                 <span class="material-symbols-outlined text-[18px]">instant_mix</span>
                 <span>Run ATS Simulation</span>
               </button>
-              <button id="resetBaselineBtn" class="inline-flex items-center gap-space-xs px-space-sm py-space-sm rounded-lg bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors" title="Reset to Roshan's baseline resume" type="button">
+              <button id="resetAllWorkspaceBtn" class="inline-flex items-center gap-space-xs px-space-sm py-space-sm rounded-lg bg-error-container/30 text-error border border-error/30 font-label-lg text-label-lg font-semibold hover:bg-error hover:text-on-error transition-colors" title="Clear all data and start fresh with new resume & JD" type="button">
+                <span class="material-symbols-outlined text-[18px]">restart_alt</span>
+                <span class="hidden sm:inline">Reset All</span>
+              </button>
+              <button id="resetBaselineBtn" class="inline-flex items-center gap-space-xs px-space-sm py-space-sm rounded-lg bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-bright transition-colors" title="Load Roshan's sample baseline resume" type="button">
                 <span class="material-symbols-outlined text-[18px]">history</span>
               </button>
             </div>
@@ -1501,10 +1509,190 @@ Requirements & Technical Scope:
       }
     }
 
+    function renderEmptyWorkspace(preserveInputs = false) {
+      const jdText = preserveInputs ? (document.getElementById("targetJdArea").value || "") : "";
+      const roleTitle = preserveInputs ? (document.getElementById("roleTitleInput").value || "").trim() : "";
+      const companyName = preserveInputs ? (document.getElementById("companyNameInput").value || "").trim() : "";
+
+      if (!preserveInputs) {
+        document.getElementById("roleTitleInput").value = "";
+        document.getElementById("companyNameInput").value = "";
+        document.getElementById("targetJdArea").value = "";
+        document.getElementById("rawResumeTextarea").value = "";
+        const fileInput = document.getElementById("resumeFileInput");
+        if (fileInput) fileInput.value = "";
+      }
+
+      const targetLabel = (roleTitle || companyName)
+        ? [roleTitle || "Target Role", companyName].filter(Boolean).join(" @ ")
+        : "Not Set — Enter Target Role & Company";
+      document.getElementById("activeTargetRoleLabel").textContent = targetLabel;
+      document.getElementById("sidebarCandidateLabel").textContent = "Candidate: None (Ready for New Data)";
+      document.getElementById("sidebarScoreLabel").textContent = "-- / 100 PTS";
+      document.getElementById("sidebarScoreBar").style.width = "0%";
+
+      document.getElementById("uploadedFileNameLabel").textContent = "No resume uploaded yet";
+      const confBadge = document.getElementById("parseConfidenceBadge");
+      if (confBadge) {
+        confBadge.textContent = "Waiting for Input";
+        confBadge.className = "px-1.5 py-0.5 text-[10px] font-semibold bg-surface-container-highest text-outline rounded";
+      }
+      document.getElementById("uploadedFileMetaLabel").textContent = "0 words • Upload PDF/DOCX/TXT/MD or click Paste / Edit Resume Text";
+      document.getElementById("parsedSnippetBox").innerHTML = `
+        <p class="text-outline font-semibold text-[11px] mb-1">// WORKSPACE CLEARED — READY FOR NEW DATA:</p>
+        Upload a new resume file above or click <strong>Paste / Edit Resume Text</strong>, then paste your target Job Description.
+      `;
+
+      const jdWords = jdText.trim().split(/\s+/).filter(Boolean).length;
+      document.getElementById("jdWordCountLabel").textContent = jdWords > 0
+        ? `${jdWords} words (${jdWords >= 50 ? "Optimal" : "Short"})`
+        : "0 words (Paste JD)";
+      document.getElementById("detectedAtsBadge").textContent = jdWords > 0 ? "JD Ready — Add Resume" : "Waiting for JD";
+      document.getElementById("totalTrackedParamsLabel").textContent = "0 Total Parameters Tracked";
+      document.getElementById("matchedCountLabel").textContent = "Verified Matches in Active Resume (0)";
+      document.getElementById("matchedKeywordChips").innerHTML = `
+        <span class="inline-flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container-high text-outline font-label-sm text-label-sm">
+          No resume loaded yet
+        </span>
+      `;
+      document.getElementById("missingCountLabel").textContent = "Detected Keyword Gaps (0)";
+      document.getElementById("missingKeywordChips").innerHTML = `
+        <span class="inline-flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container-high text-outline font-label-sm text-label-sm">
+          Upload a resume and paste a Job Description to scan keyword gaps
+        </span>
+      `;
+
+      document.getElementById("atsRadialRing").setAttribute("stroke-dashoffset", "314.159");
+      document.getElementById("atsOverallScoreNum").textContent = "--";
+      document.getElementById("atsScoreJumpLabel").textContent = "Upload resume & JD to score";
+      document.getElementById("atsTailoredToSubLabel").textContent = "Ready for new candidate & job data";
+      document.getElementById("candidatePoolRankBadge").innerHTML = '<span class="material-symbols-outlined text-[13px]">hourglass_empty</span> Awaiting Data';
+
+      document.getElementById("passWorkday").textContent = "--";
+      document.getElementById("passGreenhouse").textContent = "--";
+      document.getElementById("passLever").textContent = "--";
+      document.getElementById("passIcims").textContent = "--";
+
+      const emptyPillars = [
+        { label: "Keywords & Hard Skills (40%)", color: "secondary" },
+        { label: "Role & Headline Alignment (20%)", color: "primary" },
+        { label: "Quantified Impact (15%)", color: "primary" },
+        { label: "Human Voice (15%)", color: "tertiary" },
+        { label: "ATS Parseability (10%)", color: "secondary" }
+      ];
+      const subMatrixEl = document.getElementById("subScoresMatrixContainer");
+      if (subMatrixEl) {
+        subMatrixEl.innerHTML = emptyPillars.map(p => `
+          <div class="flex flex-col gap-1">
+            <div class="flex justify-between items-center text-on-surface-variant font-label-md text-label-md">
+              <span>${escapeHtml(p.label)}</span>
+              <span class="text-outline font-semibold">--%</span>
+            </div>
+            <div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
+              <div class="h-full bg-${p.color} rounded-full transition-all duration-500" style="width:0%"></div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const previewEl = document.getElementById("tailoredPreviewContainer");
+      previewEl.setAttribute("contenteditable", "false");
+      previewEl.innerHTML = `
+        <div class="flex flex-col items-center justify-center text-center py-10 px-space-md gap-space-sm">
+          <div class="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-[26px]">note_add</span>
+          </div>
+          <h3 class="font-headline-sm text-headline-sm text-on-surface">Ready for New Data</h3>
+          <p class="font-body-sm text-body-sm text-outline max-w-md">
+            All previous resume, job description, and ATS score data has been cleared. Upload a new resume or paste your text, then add a Job Description to generate a tailored resume.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-space-xs mt-1">
+            <button type="button" id="emptyUploadCtaBtn" class="inline-flex items-center gap-1 px-space-md py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-primary/90 transition-colors">
+              <span class="material-symbols-outlined text-[16px]">upload_file</span>
+              Upload New Resume
+            </button>
+            <button type="button" id="emptyPasteCtaBtn" class="inline-flex items-center gap-1 px-space-md py-1.5 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-bright font-label-md text-label-md font-semibold transition-colors">
+              <span class="material-symbols-outlined text-[16px]">edit_document</span>
+              Paste Resume Text
+            </button>
+          </div>
+        </div>
+      `;
+      const emptyUploadBtn = document.getElementById("emptyUploadCtaBtn");
+      if (emptyUploadBtn) emptyUploadBtn.addEventListener("click", () => document.getElementById("resumeFileInput").click());
+      const emptyPasteBtn = document.getElementById("emptyPasteCtaBtn");
+      if (emptyPasteBtn) emptyPasteBtn.addEventListener("click", () => {
+        document.getElementById("rawResumeTextarea").value = state.rawResumeText;
+        document.getElementById("rawResumeModal").classList.remove("hidden");
+      });
+
+      const printEl = document.getElementById("printable-ats-sheet");
+      if (printEl) printEl.innerHTML = "";
+
+      document.getElementById("tabBtnBullets").textContent = "Bullet Enhancements (0)";
+      document.getElementById("tabBtnKeywords").textContent = "Keyword Injections (0)";
+      document.getElementById("tabBtnFormat").textContent = "Human & Format Fixes (0)";
+      const emptyLogHtml = `
+        <div class="p-space-md bg-surface-container rounded-xl text-center font-body-sm text-body-sm text-outline">
+          No active analysis data. Upload or paste a new resume and Job Description to view optimization diffs.
+        </div>
+      `;
+      document.getElementById("content-tab-bullets").innerHTML = emptyLogHtml;
+      document.getElementById("content-tab-keywords").innerHTML = emptyLogHtml;
+      document.getElementById("content-tab-format").innerHTML = emptyLogHtml;
+
+      document.getElementById("stickyStatusTitle").textContent = "Workspace Reset • Ready for New Data";
+      document.getElementById("stickyStatusSub").textContent = "Upload or paste a resume and enter a target Job Description to begin.";
+
+      document.querySelectorAll(".role-select-item span.material-symbols-outlined").forEach(icon => {
+        icon.textContent = "radio_button_unchecked";
+        icon.classList.remove("text-secondary");
+        icon.classList.add("text-outline");
+      });
+    }
+
+    function resetAllWebsiteData() {
+      clearTimeout(window._renderTimer);
+      state.rawResumeText = "";
+      state.uploadedFileName = "";
+      state.uploadedFileSize = "";
+      state.fileMeta = { fileType: "", hasTables: false, tableCount: 0, hasHeadersFooters: false, parserWarnings: [] };
+      state.manuallyInjectedKeys.clear();
+      state.currentTailoredData = null;
+      state.evalBefore = null;
+      state.evalAfter = null;
+      state.hasInlineEdits = false;
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+      } catch (e) {}
+
+      renderEmptyWorkspace(false);
+      showToast("All website data cleared! You can now upload or paste new resume & JD data.");
+    }
+
     async function renderWorkspace() {
       const jdText = document.getElementById("targetJdArea").value || "";
-      const roleTitle = document.getElementById("roleTitleInput").value || "Major Incident Manager";
-      const companyName = document.getElementById("companyNameInput").value || "Enterprise Global Tech";
+      const roleTitleInputVal = (document.getElementById("roleTitleInput").value || "").trim();
+      const companyNameInputVal = (document.getElementById("companyNameInput").value || "").trim();
+
+      if (!state.rawResumeText || !state.rawResumeText.trim()) {
+        state.currentTailoredData = null;
+        state.evalBefore = null;
+        state.evalAfter = null;
+        renderEmptyWorkspace(true);
+        return;
+      }
+
+      const roleTitle = roleTitleInputVal || "Target Role";
+      const companyName = companyNameInputVal || "Target Company";
+
+      const confBadge = document.getElementById("parseConfidenceBadge");
+      if (confBadge) {
+        confBadge.textContent = "Scanned • Ready";
+        confBadge.className = "px-1.5 py-0.5 text-[10px] font-semibold bg-secondary/15 text-secondary rounded";
+      }
+      document.getElementById("tailoredPreviewContainer").setAttribute("contenteditable", "true");
 
       let parsed = null;
       let evalBefore = null;
@@ -2168,6 +2356,8 @@ Requirements & Technical Scope:
       };
       document.getElementById("loadBaselineTopBtn").addEventListener("click", resetToRoshan);
       document.getElementById("resetBaselineBtn").addEventListener("click", resetToRoshan);
+      document.getElementById("resetAllTopBtn").addEventListener("click", resetAllWebsiteData);
+      document.getElementById("resetAllWorkspaceBtn").addEventListener("click", resetAllWebsiteData);
 
       const applyPreset = (key) => {
         const p = PRESET_JDS[key];
@@ -2186,6 +2376,10 @@ Requirements & Technical Scope:
       document.getElementById("roleTitleInput").addEventListener("input", () => scheduleWorkspaceRender());
       document.getElementById("companyNameInput").addEventListener("input", () => scheduleWorkspaceRender());
       document.getElementById("reanalyzeJobBtn").addEventListener("click", async () => {
+        if (!state.rawResumeText || !state.rawResumeText.trim()) {
+          showToast("Please upload a resume file or click 'Paste / Edit Resume Text' first.");
+          return;
+        }
         await renderWorkspace();
         showToast("Parsed job requirements & updated tailored human resume!");
       });
@@ -2208,6 +2402,10 @@ Requirements & Technical Scope:
 
       const simulateScanBtn = document.getElementById("simulateScanBtn");
       simulateScanBtn.addEventListener("click", async () => {
+        if (!state.rawResumeText || !state.rawResumeText.trim()) {
+          showToast("Workspace is empty — upload a resume or paste resume text first.");
+          return;
+        }
         const originalText = simulateScanBtn.innerHTML;
         simulateScanBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span><span>Running ATS Engine...</span>';
         await renderWorkspace();
@@ -2259,7 +2457,10 @@ Requirements & Technical Scope:
       });
 
       const handleDocxDownload = async () => {
-        if (!state.currentTailoredData) return;
+        if (!state.currentTailoredData) {
+          showToast("No tailored resume ready yet — upload a resume and run analysis first.");
+          return;
+        }
         syncEditsFromPreview();
         const blob = await fetchServerDocxOrFallback(state.currentTailoredData);
         const filename = `${getCleanFileBaseName()}.docx`;
@@ -2270,13 +2471,20 @@ Requirements & Technical Scope:
       document.getElementById("downloadStickyDocxBtn").addEventListener("click", handleDocxDownload);
 
       document.getElementById("downloadPdfBtn").addEventListener("click", () => {
+        if (!state.currentTailoredData) {
+          showToast("No tailored resume ready yet — upload a resume and run analysis first.");
+          return;
+        }
         syncEditsFromPreview();
         showToast("Opening clean single-column ATS PDF print view...");
         setTimeout(() => window.print(), 250);
       });
 
       document.getElementById("downloadMdBtn").addEventListener("click", () => {
-        if (!state.currentTailoredData) return;
+        if (!state.currentTailoredData) {
+          showToast("No tailored resume ready yet — upload a resume and run analysis first.");
+          return;
+        }
         syncEditsFromPreview();
         const filename = `${getCleanFileBaseName()}.md`;
         const blob = new Blob([state.currentTailoredData.markdown], { type: "text/markdown;charset=utf-8" });
@@ -2285,7 +2493,10 @@ Requirements & Technical Scope:
       });
 
       document.getElementById("copyTextBtn").addEventListener("click", async () => {
-        if (!state.currentTailoredData) return;
+        if (!state.currentTailoredData) {
+          showToast("No tailored resume ready yet — upload a resume and run analysis first.");
+          return;
+        }
         syncEditsFromPreview();
         const plain = state.currentTailoredData.markdown.replace(/[#*]/g, "");
         try {
@@ -2298,7 +2509,10 @@ Requirements & Technical Scope:
       });
 
       document.getElementById("quickPackageBtn").addEventListener("click", async () => {
-        if (!state.currentTailoredData || !window.JSZip) return;
+        if (!state.currentTailoredData || !window.JSZip) {
+          showToast("No tailored resume ready yet — upload a resume and run analysis first.");
+          return;
+        }
         syncEditsFromPreview();
         const base = getCleanFileBaseName();
         const kitZip = new JSZip();
