@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synthetix ATS - Edited Data &amp; Resume Diff</title>
+    <script>
+        (function () {
+            try {
+                const saved = localStorage.getItem('synthetix_theme');
+                if (saved === 'light' || saved === 'dark') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                }
+            } catch (_) { }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap"
+        rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"
+        referrerpolicy="no-referrer"></script>
+    <script src="ats-shared.js"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        obsidian: 'rgb(var(--c-obsidian) / <alpha-value>)',
+                        'obsidian-card': 'rgb(var(--c-obsidian-card) / <alpha-value>)',
+                        champagne: 'rgb(var(--c-champagne) / <alpha-value>)',
+                        'champagne-dim': 'rgb(var(--c-champagne-dim) / <alpha-value>)',
+                        'champagne-glow': 'rgb(var(--c-champagne-glow) / <alpha-value>)',
+                        'on-champagne': 'rgb(var(--c-on-champagne) / <alpha-value>)',
+                        ink: 'rgb(var(--c-ink) / <alpha-value>)',
+                        'ink-muted': 'rgb(var(--c-ink-muted) / <alpha-value>)',
+                        emerald: 'rgb(var(--c-emerald) / <alpha-value>)',
+                        rose: 'rgb(var(--c-rose) / <alpha-value>)',
+                    },
+                    fontFamily: {
+                        display: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        sans: ['"Inter"', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        .material-symbols-outlined {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            line-height: 1 !important;
+            vertical-align: middle;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        :root {
+            --c-obsidian: 8 7 5;
+            --c-obsidian-card: 20 18 14;
+            --c-champagne: 231 207 152;
+            --c-champagne-dim: 185 155 93;
+            --c-champagne-glow: 92 70 34;
+            --c-on-champagne: 20 17 11;
+            --c-ink: 255 255 255;
+            --c-ink-muted: 168 162 158;
+            --c-emerald: 78 222 163;
+            --c-rose: 251 113 133;
+        }
+
+        html[data-theme="light"] {
+            --c-obsidian: 245 242 236;
+            --c-obsidian-card: 255 253 249;
+            --c-champagne: 146 112 58;
+            --c-champagne-dim: 120 90 42;
+            --c-champagne-glow: 206 176 124;
+            --c-on-champagne: 255 253 249;
+            --c-ink: 20 20 18;
+            --c-ink-muted: 108 103 95;
+            --c-emerald: 15 138 95;
+            --c-rose: 209 67 91;
+        }
+
+        html.theme-transitioning *,
+        html.theme-transitioning *::before,
+        html.theme-transitioning *::after {
+            transition:
+                background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        }
+
+        .spotlight-bg {
+            background:
+                radial-gradient(ellipse 62% 45% at 50% 10%, rgba(168, 130, 66, 0.24) 0%, rgba(74, 56, 26, 0.14) 38%, rgba(8, 7, 5, 0.98) 72%),
+                #080705;
+        }
+
+        html[data-theme="light"] .spotlight-bg {
+            background:
+                radial-gradient(ellipse 65% 42% at 50% 6%, rgba(196, 162, 102, 0.22) 0%, rgba(224, 210, 184, 0.18) 42%, rgba(245, 242, 236, 0.98) 75%),
+                #f5f2ec;
+        }
+
+        html[data-theme="light"] .border-white\/10 {
+            border-color: rgba(20, 20, 18, 0.10) !important;
+        }
+
+        html[data-theme="light"] .border-white\/15 {
+            border-color: rgba(20, 20, 18, 0.15) !important;
+        }
+
+        html[data-theme="light"] .divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
+            border-color: rgba(20, 20, 18, 0.10) !important;
+        }
+
+        html[data-theme="light"] .bg-black\/40,
+        html[data-theme="light"] .bg-black\/50 {
+            background-color: rgba(255, 253, 249, 0.85) !important;
+        }
+
+        html[data-theme="light"] .bg-white\/5,
+        html[data-theme="light"] .bg-white\/\[0\.03\] {
+            background-color: rgba(20, 20, 18, 0.04) !important;
+        }
+
+        html[data-theme="light"] .diff-active {
+            outline-color: #92703a;
+            background-color: rgba(146, 112, 58, 0.09);
+        }
+
+        .theme-toggle-btn .theme-icon {
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+
+        .theme-toggle-btn:hover .theme-icon {
+            transform: rotate(-18deg) scale(1.08);
+        }
+
+        .diff-active {
+            outline: 2px solid #e7cf98;
+            outline-offset: 4px;
+            background-color: rgba(231, 207, 152, 0.08);
+            border-radius: 0.75rem;
+            transition: background-color 0.25s ease, outline-color 0.25s ease;
+        }
+
+        @keyframes pageSlideIn {
+            from {
+                opacity: 0.25;
+                transform: translateX(48px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .page-shell {
+            animation: pageSlideIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            transition: opacity 0.34s ease, transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), filter 0.34s ease;
+            will-change: opacity, transform;
+        }
+
+        .page-shell.is-translucent {
+            opacity: 0.28;
+            filter: blur(2px);
+            transform: scale(0.985);
+        }
+
+        .page-shell.is-sliding-out {
+            opacity: 0;
+            filter: blur(4px);
+            transform: translateX(48px) scale(0.97);
+        }
+    </style>
+</head>
+
+<body
+    class="bg-obsidian text-ink font-sans antialiased selection:bg-champagne selection:text-on-champagne overflow-x-hidden">
+    <div id="page-transition-shell" class="page-shell min-h-[1024px] w-full spotlight-bg flex flex-col"
+        data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+        <!-- TOP BAR -->
+        <header
+            class="relative z-20 w-full max-w-7xl mx-auto flex items-center justify-between gap-4 px-6 lg:px-12 py-6">
+            <a href="index.html" data-page-transition="overview"
+                class="flex items-center gap-2.5 group">
+                <div
+                    class="w-9 h-9 rounded-xl bg-champagne/10 border border-champagne/30 flex items-center justify-center text-champagne group-hover:bg-champagne group-hover:text-on-champagne transition-colors">
+                    <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
+                </div>
+                <span class="font-display font-bold text-[18px] tracking-tight text-ink">
+                    Synthetix <span class="text-champagne">ATS</span>
+                </span>
+            </a>
+
+            <!-- Center Capsule Nav -->
+            <nav aria-label="Primary"
+                class="hidden md:flex items-center gap-1 rounded-full border border-champagne/25 bg-black/40 backdrop-blur-md px-2 py-1">
+                <a href="index.html" data-page-transition="overview"
+                    class="px-4 py-1.5 rounded-full text-[12px] font-medium text-ink-muted hover:text-ink transition-colors inline-flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[15px]">arrow_back</span>
+                    <span>Overview</span>
+                </a>
+                <a href="#skills-added"
+                    class="px-4 py-1.5 rounded-full text-[12px] font-medium text-ink-muted hover:text-ink transition-colors">Skills
+                    Added</a>
+                <a href="#edited-log"
+                    class="px-4 py-1.5 rounded-full text-[12px] font-medium text-ink-muted hover:text-ink transition-colors">Edited
+                    Data</a>
+                <a href="#resume-play"
+                    class="px-4 py-1.5 rounded-full text-[12px] font-medium text-ink-muted hover:text-ink transition-colors">Resume
+                    Play</a>
+                <span
+                    class="px-4 py-1.5 rounded-full text-[12px] font-semibold bg-champagne text-on-champagne">Data</span>
+            </nav>
+
+            <!-- Right Page Toggle + Theme Toggle + Circular Icons -->
+            <div class="flex items-center gap-2.5">
+                <button type="button" id="theme-toggle-btn" aria-label="Switch color theme" aria-pressed="false"
+                    class="theme-toggle-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-champagne/30 bg-black/50 text-[11px] font-medium text-ink hover:border-champagne transition-colors whitespace-nowrap">
+                    <span id="theme-toggle-icon"
+                        class="theme-icon material-symbols-outlined text-[15px] text-champagne">dark_mode</span>
+                    <span id="theme-toggle-label">Dark Mode</span>
+                </button>
+                <div class="inline-flex items-center rounded-full border border-champagne/35 bg-black/50 p-1"
+                    role="group" aria-label="Page View Toggle">
+                    <a href="index.html" data-page-transition="overview"
+                        class="px-3 py-1 rounded-full text-champagne hover:text-ink font-display font-bold text-[11px] uppercase tracking-wider transition-colors">Overview</a>
+                    <span
+                        class="px-3 py-1 rounded-full bg-champagne text-on-champagne font-display font-bold text-[11px] uppercase tracking-wider">Data</span>
+                </div>
+                <button type="button" id="btn-data-download-docx" aria-label="Download Updated Resume" title="Download Updated Resume (.docx)"
+                    class="w-9 h-9 rounded-full bg-champagne text-on-champagne flex items-center justify-center hover:scale-105 transition-transform shrink-0">
+                    <span class="material-symbols-outlined text-[18px]">download</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="w-full max-w-7xl mx-auto px-6 lg:px-12 pb-16 flex flex-col gap-12">
+
+            <!-- HERO SUMMARY HEADER -->
+            <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pt-2">
+                <div class="flex flex-col gap-3 max-w-2xl">
+                    <span class="text-[12px] tracking-widest uppercase text-champagne/80 font-medium">( EDITED DATA
+                        &amp; RESUME PLAYBACK )</span>
+                    <h1
+                        class="font-display font-extrabold text-[36px] lg:text-[44px] leading-none tracking-tight uppercase text-ink text-balance">
+                        EDITED DATA, ADDED SKILLS &amp; RESUME DIFF
+                    </h1>
+                    <p id="data-hero-subtitle" class="text-[13px] leading-relaxed text-ink-muted text-pretty">
+                        Upload a resume and target job description on Overview to audit matched keywords, rewritten
+                        STAR bullets, and side-by-side resume playback.
+                    </p>
+                </div>
+
+                <!-- 4 Summary Stat Pills -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
+                    <div class="p-3.5 rounded-xl bg-obsidian-card border border-white/10">
+                        <p class="text-[10px] uppercase tracking-wider text-ink-muted">Score Lift</p>
+                        <p id="stat-score-lift" class="font-display font-bold text-[20px] text-emerald tabular-nums mt-1">-- → --</p>
+                        <p id="stat-score-lift-sub" class="text-[11px] text-ink-muted">Awaiting analysis</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-obsidian-card border border-white/10">
+                        <p id="stat-skills-label" class="text-[10px] uppercase tracking-wider text-ink-muted">JD Keywords</p>
+                        <p id="stat-skills-added" class="font-display font-bold text-[20px] text-champagne tabular-nums mt-1">0 / 0</p>
+                        <p id="stat-skills-sub" class="text-[11px] text-ink-muted">No active session</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-obsidian-card border border-white/10">
+                        <p class="text-[10px] uppercase tracking-wider text-ink-muted">STAR Edits</p>
+                        <p id="stat-star-edits" class="font-display font-bold text-[20px] text-ink tabular-nums mt-1">0 Edits</p>
+                        <p id="stat-star-sub" class="text-[11px] text-ink-muted">Upload to begin</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-obsidian-card border border-white/10">
+                        <p class="text-[10px] uppercase tracking-wider text-ink-muted">ATS Parseability</p>
+                        <p id="stat-parse-pass" class="font-display font-bold text-[20px] text-emerald tabular-nums mt-1">--</p>
+                        <p id="stat-parse-sub" class="text-[11px] text-ink-muted">Awaiting resume</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- LIVE SESSION / STATUS CONTEXT BAR -->
+            <div id="session-context-bar"
+                class="rounded-2xl border border-champagne/25 bg-obsidian-card/90 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-[12px]">
+                <div class="flex flex-wrap items-center gap-2.5 text-ink-muted">
+                    <span id="session-status-dot" class="w-2 h-2 rounded-full bg-champagne shrink-0"></span>
+                    <span id="session-context-text">Checking for active ATS session...</span>
+                </div>
+                <a href="index.html#ats-workspace" data-page-transition="overview"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-champagne/35 text-champagne hover:bg-champagne hover:text-on-champagne font-display font-bold text-[10px] uppercase tracking-wider transition-colors whitespace-nowrap">
+                    <span class="material-symbols-outlined text-[14px]">upload_file</span>
+                    <span id="session-context-cta">Open Workspace</span>
+                </a>
+            </div>
+
+            <!-- SECTION 1: KEY SKILLS ADDED -->
+            <section id="skills-added" class="flex flex-col gap-5">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-white/10 pb-3">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-widest text-champagne font-semibold">( KEYWORD
+                            INJECTION )</p>
+                        <h2 class="font-display font-bold text-[24px] text-ink mt-0.5">Key Skills Added to Resume</h2>
+                    </div>
+                    <span id="skills-added-summary" class="text-[12px] text-ink-muted font-semibold">No active analysis</span>
+                </div>
+
+                <div id="skills-added-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div class="md:col-span-2 xl:col-span-4 rounded-2xl bg-obsidian-card border border-white/10 p-6 text-center text-[13px] text-ink-muted">
+                        No active resume analysis yet. Go to <a href="index.html#ats-workspace" data-page-transition="overview" class="text-champagne underline font-semibold">Overview Workspace</a> to upload a resume and target JD.
+                    </div>
+                </div>
+
+                <!-- Supporting Verified Skills Strip -->
+                <div id="retained-skills-strip" hidden
+                    class="rounded-xl bg-white/[0.03] border border-white/10 px-4 py-3 flex flex-wrap items-center gap-2 text-[12px]">
+                </div>
+
+                <!-- Missing / Unverified JD Gaps Strip (shown for live sessions when gaps exist) -->
+                <div id="missing-skills-strip" hidden
+                    class="rounded-xl bg-rose/5 border border-rose/25 px-4 py-3 flex flex-wrap items-center gap-2 text-[12px]">
+                </div>
+
+                <!-- 5-Pillar ATS Score Breakdown (populated in live sessions) -->
+                <div id="pillar-breakdown-grid" hidden
+                    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                </div>
+            </section>
+
+            <!-- SECTION 2: ALL EDITED DATA LOG -->
+            <section id="edited-log" class="flex flex-col gap-5">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-white/10 pb-3">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-widest text-champagne font-semibold">( CHANGE AUDIT )
+                        </p>
+                        <h2 class="font-display font-bold text-[24px] text-ink mt-0.5">All Edited Data</h2>
+                    </div>
+                    <span id="edited-log-summary" class="text-[12px] text-ink-muted">0 Revisions • Awaiting Analysis</span>
+                </div>
+
+                <div class="rounded-2xl bg-obsidian-card border border-white/10 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-[13px]">
+                            <thead>
+                                <tr
+                                    class="border-b border-white/10 bg-white/[0.03] text-[11px] uppercase tracking-wider text-champagne">
+                                    <th class="py-3.5 px-5 font-semibold">Resume Section</th>
+                                    <th class="py-3.5 px-5 font-semibold">Edit Type</th>
+                                    <th class="py-3.5 px-5 font-semibold">Original Text</th>
+                                    <th class="py-3.5 px-5 font-semibold">Updated Text</th>
+                                    <th class="py-3.5 px-5 font-semibold text-right">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="edited-log-tbody" class="divide-y divide-white/10">
+                                <tr>
+                                    <td colspan="5" class="py-8 px-5 text-center text-ink-muted">
+                                        No edits to display yet. Analyze a resume on the first page to see a section-by-section change audit.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Engine Rewrite & Verification Notes (populated in live sessions) -->
+                <div id="rewrite-notes-box" hidden
+                    class="rounded-2xl bg-white/[0.03] border border-white/10 p-5 flex flex-col gap-2.5">
+                </div>
+            </section>
+
+            <!-- SECTION 3: INTERACTIVE OLD VS. UPDATED RESUME PLAYER -->
+            <section id="resume-play" class="flex flex-col gap-5">
+                <div
+                    class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 pb-4">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-widest text-champagne font-semibold">( INTERACTIVE
+                            RESUME PLAYER )</p>
+                        <h2 class="font-display font-bold text-[24px] text-ink mt-0.5">Old vs. Updated Resume</h2>
+                    </div>
+
+                    <!-- Controls: View Mode + Play Diff -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <!-- View Mode Toggle -->
+                        <div class="inline-flex items-center rounded-full border border-white/15 bg-obsidian-card p-1"
+                            role="group" aria-label="Resume View Mode">
+                            <button type="button" data-view-mode="split"
+                                class="view-mode-btn px-3.5 py-1.5 rounded-full text-[11px] font-display font-bold uppercase tracking-wider bg-champagne text-on-champagne transition-colors">Side-by-Side</button>
+                            <button type="button" data-view-mode="old"
+                                class="view-mode-btn px-3.5 py-1.5 rounded-full text-[11px] font-display font-bold uppercase tracking-wider text-ink-muted hover:text-ink transition-colors">Old
+                                Only</button>
+                            <button type="button" data-view-mode="updated"
+                                class="view-mode-btn px-3.5 py-1.5 rounded-full text-[11px] font-display font-bold uppercase tracking-wider text-ink-muted hover:text-ink transition-colors">Updated
+                                Only</button>
+                        </div>
+
+                        <!-- Play Diff Controls -->
+                        <div
+                            class="inline-flex items-center gap-1.5 rounded-full border border-champagne/35 bg-black/50 px-2 py-1">
+                            <button type="button" id="playDiffBtn"
+                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-champagne text-on-champagne text-[11px] font-display font-bold uppercase tracking-wider hover:bg-champagne/90 transition-colors">
+                                <span id="playDiffIcon" class="material-symbols-outlined text-[15px]">play_arrow</span>
+                                <span id="playDiffLabel">Play Diff</span>
+                            </button>
+                            <button type="button" id="prevDiffStep" aria-label="Previous Edit"
+                                class="w-7 h-7 rounded-full text-champagne hover:bg-white/10 flex items-center justify-center transition-colors">
+                                <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+                            </button>
+                            <span id="diffStepCounter"
+                                class="text-[11px] font-semibold text-ink-muted tabular-nums px-1">0 / 0</span>
+                            <button type="button" id="nextDiffStep" aria-label="Next Edit"
+                                class="w-7 h-7 rounded-full text-champagne hover:bg-white/10 flex items-center justify-center transition-colors">
+                                <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resume Comparison Grid -->
+                <div id="resumeCompareGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+                    <!-- OLD RESUME -->
+                    <article id="oldResumeCard"
+                        class="rounded-2xl bg-obsidian-card/90 border border-white/10 p-6 lg:p-7 flex flex-col gap-5 break-words overflow-hidden">
+                        <div class="text-center py-10 text-ink-muted text-[13px]">
+                            Original resume preview will appear here after analysis.
+                        </div>
+                    </article>
+
+                    <!-- UPDATED RESUME -->
+                    <article id="updatedResumeCard"
+                        class="rounded-2xl bg-obsidian-card border border-champagne/40 p-6 lg:p-7 flex flex-col gap-5 shadow-[0_16px_60px_rgba(231,207,152,0.08)] break-words overflow-hidden">
+                        <div class="text-center py-10 text-ink-muted text-[13px]">
+                            Tailored resume preview will appear here after analysis.
+                        </div>
+                    </article>
+
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            const compareGrid = document.getElementById('resumeCompareGrid');
+            const oldCard = document.getElementById('oldResumeCard');
+            const updatedCard = document.getElementById('updatedResumeCard');
+            const viewModeBtns = document.querySelectorAll('.view-mode-btn');
+
+            viewModeBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const mode = btn.getAttribute('data-view-mode');
+                    viewModeBtns.forEach((b) => {
+                        if (b === btn) {
+                            b.classList.add('bg-champagne', 'text-on-champagne');
+                            b.classList.remove('text-ink-muted');
+                        } else {
+                            b.classList.remove('bg-champagne', 'text-on-champagne');
+                            b.classList.add('text-ink-muted');
+                        }
+                    });
+
+                    if (mode === 'split') {
+                        compareGrid.classList.add('lg:grid-cols-2');
+                        oldCard.classList.remove('hidden');
+                        updatedCard.classList.remove('hidden');
+                    } else if (mode === 'old') {
+                        compareGrid.classList.remove('lg:grid-cols-2');
+                        oldCard.classList.remove('hidden');
+                        updatedCard.classList.add('hidden');
+                    } else {
+                        compareGrid.classList.remove('lg:grid-cols-2');
+                        oldCard.classList.add('hidden');
+                        updatedCard.classList.remove('hidden');
+                    }
+                });
+            });
+
+            let totalSteps = 0;
+            let currentStep = 0;
+            let playTimer = null;
+            const playBtn = document.getElementById('playDiffBtn');
+            const playIcon = document.getElementById('playDiffIcon');
+            const playLabel = document.getElementById('playDiffLabel');
+            const stepCounter = document.getElementById('diffStepCounter');
+            let diffBlocks = document.querySelectorAll('.diff-block');
+
+            const Shared = window.SynthetixShared;
+            const escapeHtml = Shared.escapeHtml;
+
+            function escapeRegExp(str) {
+                return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            }
+
+            function highlightKeywordsHtml(text, keywordTerms) {
+                const raw = String(text || '');
+                if (!raw) return '';
+                const uniqueTerms = Array.from(new Set(
+                    (keywordTerms || [])
+                        .map((t) => String(t || '').trim())
+                        .filter((t) => t.length >= 2)
+                )).sort((a, b) => b.length - a.length).slice(0, 24);
+                if (!uniqueTerms.length) return escapeHtml(raw);
+                const pattern = new RegExp('(' + uniqueTerms.map(escapeRegExp).join('|') + ')', 'gi');
+                const parts = raw.split(pattern);
+                return parts.map((part, idx) => (idx % 2 === 1)
+                    ? '<span class="text-champagne font-semibold">' + escapeHtml(part) + '</span>'
+                    : escapeHtml(part)
+                ).join('');
+            }
+
+            function isDateRangeLine(line) {
+                return /^(?:\d{1,2}\/\d{4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{4}|\d{4})\s*[-–—to]+\s*(?:present|current|now|\d{1,2}\/\d{4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{4}|\d{4})/i.test(line);
+            }
+
+            function parseOriginalExperienceBlocks(expText) {
+                const rawLines = String(expText || '').replace(/\r\n/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
+                const blocks = [];
+                const allBullets = [];
+                let current = null;
+
+                for (const line of rawLines) {
+                    const hasBulletPrefix = /^[-•*▪▫►]\s*/.test(line);
+                    const clean = line.replace(/^[-•*▪▫►\s#]+/, '').replace(/\*\*/g, '').trim();
+                    if (!clean) continue;
+
+                    if (!hasBulletPrefix && isDateRangeLine(clean)) {
+                        if (current && !current.dates) current.dates = clean;
+                        continue;
+                    }
+
+                    const looksLikeRoleHeader = !hasBulletPrefix && (
+                        clean.includes('|') ||
+                        clean.includes('—') ||
+                        /\s+-\s+/.test(clean) ||
+                        (clean.length <= 68 && !/[.!?]$/.test(clean) && clean.split(/\s+/).length <= 9)
+                    );
+
+                    if (looksLikeRoleHeader) {
+                        current = { heading: clean, dates: '', bullets: [] };
+                        blocks.push(current);
+                    } else {
+                        if (!current) {
+                            current = { heading: 'Experience', dates: '', bullets: [] };
+                            blocks.push(current);
+                        }
+                        current.bullets.push(clean);
+                        allBullets.push(clean);
+                    }
+                }
+                return { blocks, allBullets };
+            }
+
+            function tokenSet(text) {
+                let normalized = String(text || '').toLowerCase();
+                try {
+                    normalized = normalized.replace(/[^\p{L}\p{N}+#]+/gu, ' ');
+                } catch (_) {
+                    normalized = normalized.replace(/[^a-z0-9+#]+/g, ' ');
+                }
+                return new Set(normalized.split(/\s+/).filter((w) => w.length > 1));
+            }
+
+            function findBestOriginalBullet(newBullet, origBullets, usedIndices) {
+                const targetTokens = tokenSet(newBullet);
+                let bestIdx = -1;
+                let bestScore = -1;
+
+                for (let i = 0; i < origBullets.length; i++) {
+                    if (usedIndices.has(i)) continue;
+                    const candTokens = tokenSet(origBullets[i]);
+                    let overlap = 0;
+                    targetTokens.forEach((t) => { if (candTokens.has(t)) overlap++; });
+                    const denom = Math.max(1, Math.min(targetTokens.size, candTokens.size));
+                    const score = overlap / denom;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestIdx = i;
+                    }
+                }
+
+                if (bestIdx !== -1 && bestScore >= 0.18) {
+                    usedIndices.add(bestIdx);
+                    return { index: bestIdx, text: origBullets[bestIdx] };
+                }
+                for (let i = 0; i < origBullets.length; i++) {
+                    if (!usedIndices.has(i)) {
+                        usedIndices.add(i);
+                        return { index: i, text: origBullets[i] };
+                    }
+                }
+                return { index: -1, text: '' };
+            }
+
+            function setTxt(id, text) {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            }
+
+            function renderEmptyState(opts) {
+                const options = opts || {};
+                const ctxDot = document.getElementById('session-status-dot');
+                if (ctxDot) {
+                    ctxDot.className = 'w-2 h-2 rounded-full ' + (options.serverOffline ? 'bg-champagne' : 'bg-rose') + ' shrink-0';
+                }
+                let contextMsg = 'No active resume analysis yet. Upload a resume and target job description on Overview to populate your live edited data.';
+                if (options.wasReset) {
+                    contextMsg = 'Workspace was reset. Upload a resume and paste a target job description on Overview to start a new analysis.';
+                } else if (options.serverOffline) {
+                    contextMsg = 'Backend server is offline and no local session was found. Run analysis on Overview (offline mode) or start python3 server.py.';
+                }
+                setTxt('session-context-text', contextMsg);
+                setTxt('session-context-cta', 'Upload Resume & JD');
+                setTxt('data-hero-subtitle', 'No active resume analysis yet. Return to Overview to upload your resume, paste a target job description, and run an ATS calibration.');
+                setTxt('stat-score-lift', '-- → --');
+                setTxt('stat-score-lift-sub', 'Awaiting analysis');
+                setTxt('stat-skills-label', 'JD Keywords');
+                setTxt('stat-skills-added', '0 / 0');
+                setTxt('stat-skills-sub', 'No active session');
+                setTxt('stat-star-edits', '0 Edits');
+                setTxt('stat-star-sub', 'Upload to begin');
+                setTxt('stat-parse-pass', '--');
+                setTxt('stat-parse-sub', 'Awaiting resume');
+                setTxt('skills-added-summary', 'No active analysis');
+                setTxt('edited-log-summary', options.wasReset ? '0 Revisions • Workspace Reset' : '0 Revisions • Awaiting Analysis');
+
+                const skillsGrid = document.getElementById('skills-added-grid');
+                if (skillsGrid) {
+                    skillsGrid.innerHTML = '<div class="md:col-span-2 xl:col-span-4 rounded-2xl bg-obsidian-card border border-white/10 p-6 text-center text-[13px] text-ink-muted">No active resume analysis found. Go to <a href="index.html#ats-workspace" data-page-transition="overview" class="text-champagne underline font-semibold">Overview Workspace</a> to upload a resume and target JD.</div>';
+                }
+                const retainedStrip = document.getElementById('retained-skills-strip');
+                if (retainedStrip) retainedStrip.hidden = true;
+                const missingStrip = document.getElementById('missing-skills-strip');
+                if (missingStrip) missingStrip.hidden = true;
+                const pillarGrid = document.getElementById('pillar-breakdown-grid');
+                if (pillarGrid) pillarGrid.hidden = true;
+                const notesBox = document.getElementById('rewrite-notes-box');
+                if (notesBox) notesBox.hidden = true;
+
+                const tbody = document.getElementById('edited-log-tbody');
+                if (tbody) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="py-8 px-5 text-center text-ink-muted">No edits to display yet. Analyze a resume on the first page to see a section-by-section change audit.</td></tr>';
+                }
+                if (oldCard) {
+                    oldCard.innerHTML = '<div class="text-center py-10 text-ink-muted text-[13px]">Original resume preview will appear here after analysis.</div>';
+                }
+                if (updatedCard) {
+                    updatedCard.innerHTML = '<div class="text-center py-10 text-ink-muted text-[13px]">Tailored resume preview will appear here after analysis.</div>';
+                }
+                diffBlocks = document.querySelectorAll('.diff-block');
+                totalSteps = 0;
+                if (stepCounter) stepCounter.textContent = '0 / 0';
+            }
+
+            function renderLiveSession(liveSession, meta) {
+                const resolveMeta = meta || {};
+                const beforeScore = Math.round(Number(liveSession.eval_before.overall_score || 0));
+                const afterScore = Math.round(Number(liveSession.eval_after.overall_score || beforeScore));
+                const lift = afterScore - beforeScore;
+                const tailored = liveSession.tailored || {};
+                const parsed = liveSession.parsed || {};
+                const candidateName = (tailored.name || parsed.candidate_name || 'Candidate').trim();
+                const hasRole = liveSession.role_title && liveSession.role_title !== 'Target Role';
+                const hasCompany = liveSession.company_name && liveSession.company_name !== 'Target Company';
+                const targetLabel = hasCompany && hasRole
+                    ? liveSession.company_name + ' (' + liveSession.role_title + ')'
+                    : (hasCompany ? liveSession.company_name : (hasRole ? liveSession.role_title : 'Target Role'));
+
+                const beforeMatchedList = liveSession.eval_before.matched_keywords || [];
+                const beforeMentionMap = new Map();
+                beforeMatchedList.forEach((k) => {
+                    const id = k.canonical || k.key;
+                    beforeMentionMap.set(id, Number(k.resume_mentions || 1));
+                });
+
+                const afterMatchedList = liveSession.eval_after.matched_keywords || [];
+                const partialList = liveSession.eval_after.partial_keywords || [];
+                const missingList = liveSession.eval_after.missing_keywords || [];
+                const suggestedMissing = Array.isArray(tailored.suggested_missing_keywords) ? tailored.suggested_missing_keywords : [];
+
+                const newlyMatched = afterMatchedList.filter((k) => !beforeMentionMap.has(k.canonical || k.key));
+                const boostedMatched = afterMatchedList.filter((k) => {
+                    const id = k.canonical || k.key;
+                    return beforeMentionMap.has(id) && Number(k.resume_mentions || 0) > beforeMentionMap.get(id);
+                });
+                const prioritizedCards = [];
+                const seenCardKeys = new Set();
+                const pushUniqueCards = (arr, badgeType) => {
+                    arr.forEach((kw) => {
+                        const id = kw.canonical || kw.key;
+                        if (id && !seenCardKeys.has(id) && prioritizedCards.length < 4) {
+                            seenCardKeys.add(id);
+                            prioritizedCards.push({ kw, badgeType });
+                        }
+                    });
+                };
+                pushUniqueCards(newlyMatched, 'Added');
+                pushUniqueCards(boostedMatched, 'Boosted');
+                pushUniqueCards(afterMatchedList, 'Matched');
+
+                const totalKw = afterMatchedList.length + partialList.length + missingList.length;
+                const parseScore = Math.round(Number((liveSession.eval_after.sub_scores || {})['ATS Parseability & Hygiene (10%)'] ?? 95));
+                const highlightTerms = afterMatchedList.flatMap((kw) => {
+                    const terms = [kw.canonical || kw.key];
+                    if (Array.isArray(kw.matched_forms)) terms.push(...kw.matched_forms);
+                    return terms;
+                }).filter(Boolean);
+
+                // Context bar
+                const ctxDot = document.getElementById('session-status-dot');
+                const isOfflineFallback = window.location.protocol.startsWith('http') && resolveMeta.serverReachable === false;
+                if (ctxDot) ctxDot.className = 'w-2 h-2 rounded-full ' + (isOfflineFallback ? 'bg-champagne' : 'bg-emerald') + ' shrink-0';
+                const engineLabel = liveSession.engine_mode === 'server' ? 'Python ATS Engine' : 'Browser ATS Engine';
+                const fileText = liveSession.filename ? ' • Source: ' + liveSession.filename : '';
+                const verText = liveSession.session_version ? ' • v' + liveSession.session_version : '';
+                const offlineSuffix = isOfflineFallback ? ' • Server offline (using local fallback)' : '';
+                setTxt('session-context-text', 'Live Session Active — ' + candidateName + ' calibrated for ' + targetLabel + fileText + ' • ' + engineLabel + verText + offlineSuffix);
+                setTxt('session-context-cta', 'Change Resume / JD');
+
+                // Hero & 4 Summary Stat Pills
+                setTxt('data-hero-subtitle', 'Full live audit of keywords aligned, STAR bullets calibrated, and side-by-side playback between ' + candidateName + '’s original resume and the ' + targetLabel + '-calibrated version.');
+                setTxt('stat-score-lift', beforeScore + ' → ' + afterScore);
+                setTxt('stat-score-lift-sub', lift > 0 ? '+' + lift + ' pts gained' : (lift === 0 ? 'Score maintained' : lift + ' pts delta'));
+                setTxt('stat-skills-label', newlyMatched.length ? 'Skills Added' : 'JD Keywords');
+                setTxt('stat-skills-added', newlyMatched.length ? ('+' + newlyMatched.length + ' Added') : (afterMatchedList.length + ' Matched'));
+                setTxt('stat-skills-sub', totalKw > 0 ? (afterMatchedList.length + ' / ' + totalKw + ' matched') : 'Parsed from JD');
+                setTxt('stat-parse-pass', parseScore + '%');
+                setTxt('stat-parse-sub', parseScore >= 90 ? 'ATS parser verified' : 'Review formatting notes');
+
+                // SECTION 1: Render Key Skills cards (always replace static sample cards!)
+                const skillsGrid = document.getElementById('skills-added-grid');
+                if (skillsGrid) {
+                    const icons = ['hub', 'memory', 'schema', 'verified'];
+                    if (prioritizedCards.length) {
+                        const summaryText = newlyMatched.length
+                            ? newlyMatched.length + ' Newly Aligned & ' + afterMatchedList.length + ' Total Matched Keywords for ' + targetLabel
+                            : (boostedMatched.length
+                                ? boostedMatched.length + ' Boosted & ' + afterMatchedList.length + ' Verified Keywords for ' + targetLabel
+                                : afterMatchedList.length + ' Verified JD Keywords Matched for ' + targetLabel);
+                        setTxt('skills-added-summary', summaryText);
+                        skillsGrid.innerHTML = prioritizedCards.map(({ kw, badgeType }, idx) => {
+                            const label = kw.canonical || kw.key || 'Skill';
+                            const beforeCnt = beforeMentionMap.get(label) || 0;
+                            const afterCnt = Number(kw.resume_mentions || 1);
+                            const mentionLabel = beforeCnt !== afterCnt
+                                ? ('Mentions: ' + beforeCnt + 'x → ' + afterCnt + 'x')
+                                : ('Mentions: ' + afterCnt + 'x');
+                            const badgeCls = badgeType === 'Added'
+                                ? 'bg-emerald/15 text-emerald'
+                                : (badgeType === 'Boosted' ? 'bg-champagne/20 text-champagne' : 'bg-white/10 text-ink');
+                            return '<div class="rounded-2xl bg-obsidian-card border border-champagne/25 p-5 flex flex-col justify-between gap-3">' +
+                                '<div class="flex items-center justify-between">' +
+                                '<span class="px-2.5 py-1 rounded-full ' + badgeCls + ' text-[11px] font-semibold">' + escapeHtml(badgeType) + ' • ' + escapeHtml(kw.priority || 'High') + '</span>' +
+                                '<span class="material-symbols-outlined text-champagne text-[20px]">' + icons[idx % icons.length] + '</span>' +
+                                '</div>' +
+                                '<div>' +
+                                '<h3 class="font-display font-bold text-[17px] text-ink">' + escapeHtml(label) + '</h3>' +
+                                '<p class="text-[12px] text-ink-muted mt-1">' + escapeHtml(kw.category || 'Core Competency') + ' • ' + escapeHtml(kw.status || 'Verified') + '.</p>' +
+                                '</div>' +
+                                '<div class="text-[11px] text-champagne/90 pt-2 border-t border-white/10 flex items-center justify-between">' +
+                                '<span>' + escapeHtml(mentionLabel) + '</span>' +
+                                '<span class="text-emerald font-semibold">Verified</span>' +
+                                '</div>' +
+                                '</div>';
+                        }).join('');
+                    } else if (missingList.length || suggestedMissing.length) {
+                        const fallbackGaps = missingList.length
+                            ? missingList.slice(0, 4).map((k) => ({ label: k.canonical || k.key, cat: k.category || 'JD Requirement' }))
+                            : suggestedMissing.slice(0, 4).map((s) => ({ label: s, cat: 'Unverified JD Requirement' }));
+                        setTxt('skills-added-summary', '0 Direct Matches Yet • ' + fallbackGaps.length + ' Priority JD Gaps Identified');
+                        skillsGrid.innerHTML = fallbackGaps.map((item, idx) =>
+                            '<div class="rounded-2xl bg-obsidian-card border border-rose/30 p-5 flex flex-col justify-between gap-3">' +
+                            '<div class="flex items-center justify-between">' +
+                            '<span class="px-2.5 py-1 rounded-full bg-rose/15 text-rose text-[11px] font-semibold">Gap Detected</span>' +
+                            '<span class="material-symbols-outlined text-rose text-[20px]">' + icons[idx % icons.length] + '</span>' +
+                            '</div>' +
+                            '<div>' +
+                            '<h3 class="font-display font-bold text-[17px] text-ink">' + escapeHtml(item.label) + '</h3>' +
+                            '<p class="text-[12px] text-ink-muted mt-1">' + escapeHtml(item.cat) + ' • Not auto-injected without resume evidence.</p>' +
+                            '</div>' +
+                            '<div class="text-[11px] text-ink-muted pt-2 border-t border-white/10 flex items-center justify-between">' +
+                            '<span>Mentions: 0x</span>' +
+                            '<span class="text-rose font-semibold">Add if truthful</span>' +
+                            '</div>' +
+                            '</div>'
+                        ).join('');
+                    } else {
+                        setTxt('skills-added-summary', 'Calibrated to ' + targetLabel);
+                        skillsGrid.innerHTML = '<div class="md:col-span-2 xl:col-span-4 rounded-2xl bg-obsidian-card border border-white/10 p-5 text-[13px] text-ink-muted">No specific technical keywords were extracted from the pasted job description. Try pasting the full requirements section for deeper keyword telemetry.</div>';
+                    }
+                }
+
+                // Retained / Matched skills strip (always replace!)
+                const retainedStrip = document.getElementById('retained-skills-strip');
+                if (retainedStrip) {
+                    const retainedItems = afterMatchedList.length
+                        ? afterMatchedList.map((kw) => kw.canonical || kw.key)
+                        : Object.values(tailored.core_skills || {}).flat().slice(0, 12);
+                    if (retainedItems.length) {
+                        retainedStrip.hidden = false;
+                        retainedStrip.innerHTML = '<span class="text-ink-muted font-medium mr-2">' + (afterMatchedList.length ? 'Matched &amp; Verified JD Skills:' : 'Candidate Skills Preserved:') + '</span>' +
+                            retainedItems.slice(0, 16).map((label) =>
+                                '<span class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-ink">' + escapeHtml(label) + '</span>'
+                            ).join('');
+                    } else {
+                        retainedStrip.hidden = true;
+                    }
+                }
+
+                // Missing / Unverified JD Gaps strip
+                const missingStrip = document.getElementById('missing-skills-strip');
+                if (missingStrip) {
+                    const gapNames = Array.from(new Set([
+                        ...missingList.map((k) => k.canonical || k.key),
+                        ...partialList.map((k) => (k.canonical || k.key) + ' (Partial)'),
+                        ...suggestedMissing
+                    ])).filter(Boolean);
+                    if (gapNames.length) {
+                        missingStrip.hidden = false;
+                        missingStrip.innerHTML = '<span class="text-rose font-semibold mr-2">Unverified JD Gaps (Not Auto-Fabricated):</span>' +
+                            gapNames.slice(0, 14).map((name) =>
+                                '<span class="px-2.5 py-1 rounded-full bg-rose/10 border border-rose/25 text-ink">' + escapeHtml(name) + '</span>'
+                            ).join('');
+                    } else {
+                        missingStrip.hidden = true;
+                    }
+                }
+
+                // 5-Pillar ATS Score Breakdown (Before -> After)
+                const pillarGrid = document.getElementById('pillar-breakdown-grid');
+                const subsBefore = liveSession.eval_before.sub_scores || {};
+                const subsAfter = liveSession.eval_after.sub_scores || {};
+                const pillarKeys = Object.keys(subsAfter);
+                if (pillarGrid && pillarKeys.length) {
+                    pillarGrid.hidden = false;
+                    pillarGrid.innerHTML = pillarKeys.map((key) => {
+                        const bVal = Math.round(Number(subsBefore[key] ?? 0));
+                        const aVal = Math.round(Number(subsAfter[key] ?? bVal));
+                        const diff = aVal - bVal;
+                        const shortLabel = key.replace(/\s*\(\d+%\)\s*/, '');
+                        const weightMatch = key.match(/(\(\d+%\))/);
+                        const weight = weightMatch ? weightMatch[1] : '';
+                        const deltaClass = diff > 0 ? 'text-emerald' : (diff < 0 ? 'text-rose' : 'text-ink-muted');
+                        return '<div class="rounded-xl bg-obsidian-card border border-white/10 p-3.5 flex flex-col gap-1.5">' +
+                            '<div class="flex items-center justify-between gap-1">' +
+                            '<span class="text-[10px] uppercase tracking-wider text-ink-muted font-semibold truncate" title="' + escapeHtml(key) + '">' + escapeHtml(shortLabel) + '</span>' +
+                            '<span class="text-[10px] text-champagne font-semibold shrink-0">' + escapeHtml(weight) + '</span>' +
+                            '</div>' +
+                            '<div class="flex items-baseline justify-between">' +
+                            '<span class="font-display font-bold text-[16px] text-ink tabular-nums">' + bVal + ' → ' + aVal + '</span>' +
+                            '<span class="text-[11px] font-semibold tabular-nums ' + deltaClass + '">' + (diff > 0 ? '+' + diff : diff) + '</span>' +
+                            '</div>' +
+                            '</div>';
+                    }).join('');
+                }
+
+                // SECTION 2 & 3: Build comprehensive, accurately-matched diff steps across ALL sections & roles
+                const origSections = parsed.sections || {};
+                const origHeadline = (parsed.target_headline || '').trim();
+                const newHeadline = (tailored.headline || '').trim();
+                const origSummary = (origSections.summary || origSections.professional_summary || '').trim();
+                const newSummary = (tailored.summary || '').trim() || origSummary;
+
+                const parsedOrigExp = parseOriginalExperienceBlocks(origSections.experience || '');
+                const origExpBullets = parsedOrigExp.allBullets.length
+                    ? parsedOrigExp.allBullets
+                    : (Array.isArray(parsed.bullets) ? parsed.bullets : []);
+
+                const origSkills = (origSections.skills || origSections.technical_skills || '').trim();
+                const newSkillsObj = tailored.core_skills || {};
+                const newSkillsFlat = Object.entries(newSkillsObj)
+                    .map(([cat, arr]) => cat + ': ' + (Array.isArray(arr) ? arr.join(', ') : arr))
+                    .join(' • ');
+
+                const edits = [];
+                const origBulletToStep = new Map();
+                const newBulletToStep = new Map();
+
+                if (newHeadline && newHeadline !== origHeadline) {
+                    edits.push({
+                        key: 'headline',
+                        section: 'Target Headline',
+                        type: 'Title Alignment',
+                        oldText: origHeadline || '(No headline in original resume)',
+                        newText: newHeadline,
+                        boost: 'Aligned'
+                    });
+                }
+
+                if (newSummary || origSummary) {
+                    edits.push({
+                        key: 'summary',
+                        section: 'Professional Summary',
+                        type: newSummary !== origSummary ? 'Role Alignment' : 'Verified Summary',
+                        oldText: origSummary || '(No summary section in original resume)',
+                        newText: newSummary || origSummary,
+                        boost: newSummary !== origSummary ? 'Calibrated' : 'Retained'
+                    });
+                }
+
+                const tailoredExpList = Array.isArray(tailored.experience) ? tailored.experience : [];
+                const usedOrigBulletIdx = new Set();
+                tailoredExpList.forEach((exp, roleIdx) => {
+                    const bullets = Array.isArray(exp.bullets) ? exp.bullets : [];
+                    const roleTag = exp.company
+                        ? (exp.role ? exp.role + ' • ' + exp.company : exp.company)
+                        : (exp.role || ('Role #' + (roleIdx + 1)));
+                    bullets.forEach((newB, bIdx) => {
+                        const matched = findBestOriginalBullet(newB, origExpBullets, usedOrigBulletIdx);
+                        const stepIdx = edits.length;
+                        if (matched.index !== -1) origBulletToStep.set(matched.index, stepIdx);
+                        newBulletToStep.set(roleIdx + ':' + bIdx, stepIdx);
+
+                        const hasMetricPrompt = /\[Add metric:/i.test(newB);
+                        const changed = matched.text && matched.text.trim() !== newB.trim();
+                        const editType = hasMetricPrompt
+                            ? 'Metric Prompt'
+                            : (changed ? 'STAR & Voice' : 'Retained / Ordered');
+                        const boostLabel = hasMetricPrompt
+                            ? 'Needs Metric'
+                            : (changed ? 'Rewritten' : 'Verified');
+
+                        edits.push({
+                            key: 'exp-' + roleIdx + '-' + bIdx,
+                            section: roleTag + ' • Bullet ' + (bIdx + 1),
+                            type: editType,
+                            oldText: matched.text || '(Original bullet not separately parsed)',
+                            newText: newB,
+                            boost: boostLabel
+                        });
+                    });
+                });
+
+                if (newSkillsFlat || origSkills) {
+                    edits.push({
+                        key: 'skills',
+                        section: 'Technical Skills',
+                        type: 'Parser Grouping',
+                        oldText: origSkills || '(No dedicated skills section in original resume)',
+                        newText: newSkillsFlat || origSkills,
+                        boost: 'Grouped'
+                    });
+                }
+
+                const headlineStep = edits.findIndex((e) => e.key === 'headline');
+                const summaryStep = edits.findIndex((e) => e.key === 'summary');
+                const skillsStep = edits.findIndex((e) => e.key === 'skills');
+
+                const rewriteNotes = Array.isArray(tailored.rewrite_notes) ? tailored.rewrite_notes : [];
+                setTxt('stat-star-edits', edits.length + (edits.length === 1 ? ' Section' : ' Items'));
+                setTxt('stat-star-sub', tailoredExpList.length + (tailoredExpList.length === 1 ? ' role' : ' roles') + (rewriteNotes.length ? ' • ' + rewriteNotes.length + ' notes' : ''));
+                setTxt('edited-log-summary', edits.length + ' Audited Items across ' + Math.max(1, tailoredExpList.length) + ' Role(s) • ' + engineLabel);
+
+                const tbody = document.getElementById('edited-log-tbody');
+                if (tbody) {
+                    tbody.innerHTML = edits.map((item, stepIdx) => {
+                        const badgeCls = item.type === 'Metric Prompt'
+                            ? 'bg-rose/15 text-rose'
+                            : (item.type === 'STAR & Voice' ? 'bg-emerald/15 text-emerald' : 'bg-champagne/15 text-champagne');
+                        const boostCls = item.boost === 'Needs Metric' ? 'text-champagne' : 'text-emerald';
+                        return '<tr data-row-diff-step="' + stepIdx + '" class="hover:bg-white/[0.03] transition-colors cursor-pointer">' +
+                            '<td class="py-4 px-5 font-display font-bold text-ink whitespace-nowrap">' + escapeHtml(item.section) + '</td>' +
+                            '<td class="py-4 px-5"><span class="px-2.5 py-0.5 rounded-full ' + badgeCls + ' text-[11px] font-semibold whitespace-nowrap">' + escapeHtml(item.type) + '</span></td>' +
+                            '<td class="py-4 px-5 text-ink-muted line-through decoration-rose/60 break-words max-w-md">' + escapeHtml(item.oldText) + '</td>' +
+                            '<td class="py-4 px-5 text-ink break-words max-w-md">' + highlightKeywordsHtml(item.newText, highlightTerms) + '</td>' +
+                            '<td class="py-4 px-5 text-right font-bold ' + boostCls + ' tabular-nums whitespace-nowrap">' + escapeHtml(item.boost) + '</td>' +
+                            '</tr>';
+                    }).join('');
+
+                    tbody.querySelectorAll('tr[data-row-diff-step]').forEach((row) => {
+                        row.addEventListener('click', () => {
+                            const s = parseInt(row.getAttribute('data-row-diff-step'), 10);
+                            if (!Number.isNaN(s)) {
+                                stopPlay();
+                                setDiffStep(s, true);
+                                const player = document.getElementById('resume-play');
+                                if (player) player.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
+                        });
+                    });
+                }
+
+                // Engine Audit & Rewrite Notes
+                const notesBox = document.getElementById('rewrite-notes-box');
+                if (notesBox) {
+                    const auditNotes = [...rewriteNotes];
+                    if (liveSession.render_blocked || (liveSession.verification_gate && liveSession.verification_gate.render_blocked)) {
+                        auditNotes.unshift('Hallucination Guardrail flagged unverified items — confirm before exporting DOCX.');
+                    }
+                    if (auditNotes.length) {
+                        notesBox.hidden = false;
+                        notesBox.innerHTML = '<div class="flex items-center gap-2 text-[11px] uppercase tracking-wider text-champagne font-semibold">' +
+                            '<span class="material-symbols-outlined text-[16px]">fact_check</span>' +
+                            '<span>Engine Audit &amp; Calibration Notes</span></div>' +
+                            '<ul class="flex flex-col gap-1.5 text-[12px] text-ink-muted">' +
+                            auditNotes.map((n) => '<li>• ' + escapeHtml(n) + '</li>').join('') +
+                            '</ul>';
+                    } else {
+                        notesBox.hidden = true;
+                    }
+                }
+
+                // SECTION 3: Render FULL Old Resume card
+                if (oldCard) {
+                    const contactParts = [];
+                    if (parsed.contact) {
+                        if (parsed.contact.email) contactParts.push(parsed.contact.email);
+                        if (parsed.contact.phone) contactParts.push(parsed.contact.phone);
+                        if (parsed.contact.location) contactParts.push(parsed.contact.location);
+                        if (parsed.contact.linkedin) contactParts.push(parsed.contact.linkedin);
+                    }
+                    const origContact = contactParts.join(' • ') || (liveSession.filename || 'Uploaded Resume');
+
+                    let runningBulletIdx = 0;
+                    let origExpHtml = '';
+                    if (parsedOrigExp.blocks.length) {
+                        origExpHtml = parsedOrigExp.blocks.map((blk) => {
+                            const listItems = blk.bullets.map((b) => {
+                                const bIdx = runningBulletIdx++;
+                                const mappedStep = origBulletToStep.has(bIdx) ? origBulletToStep.get(bIdx) : -1;
+                                const stepAttr = mappedStep >= 0 ? (' data-diff-step="' + mappedStep + '"') : '';
+                                const blockCls = mappedStep >= 0 ? 'diff-block p-2.5 -mx-2.5 bg-rose/10 border-l-2 border-rose/60 rounded-r' : 'px-2.5';
+                                return '<li' + stepAttr + ' class="' + blockCls + '">• ' + escapeHtml(b) + '</li>';
+                            }).join('');
+                            return '<div class="flex flex-col gap-1.5">' +
+                                '<p class="text-[11px] font-semibold text-ink/90">' + escapeHtml(blk.heading) + (blk.dates ? ' <span class="text-ink-muted font-normal">(' + escapeHtml(blk.dates) + ')</span>' : '') + '</p>' +
+                                (listItems ? '<ul class="flex flex-col gap-2 text-ink-muted">' + listItems + '</ul>' : '') +
+                                '</div>';
+                        }).join('');
+                    } else if (origExpBullets.length) {
+                        origExpHtml = '<ul class="flex flex-col gap-2 text-ink-muted">' + origExpBullets.map((b, idx) => {
+                            const mappedStep = origBulletToStep.has(idx) ? origBulletToStep.get(idx) : -1;
+                            const stepAttr = mappedStep >= 0 ? (' data-diff-step="' + mappedStep + '"') : '';
+                            const blockCls = mappedStep >= 0 ? 'diff-block p-2.5 -mx-2.5 bg-rose/10 border-l-2 border-rose/60 rounded-r' : 'px-2.5';
+                            return '<li' + stepAttr + ' class="' + blockCls + '">• ' + escapeHtml(b) + '</li>';
+                        }).join('') + '</ul>';
+                    } else {
+                        origExpHtml = '<p class="text-ink-muted italic">No structured experience lines detected in original resume.</p>';
+                    }
+
+                    const origEduHtml = origSections.education
+                        ? '<div class="pt-1 border-t border-white/10"><p class="text-[10px] uppercase tracking-wider text-ink-muted font-semibold mb-1">Education</p><p class="text-ink-muted whitespace-pre-line">' + escapeHtml(origSections.education) + '</p></div>'
+                        : '';
+                    const origCertHtml = origSections.certifications
+                        ? '<div class="pt-1 border-t border-white/10"><p class="text-[10px] uppercase tracking-wider text-ink-muted font-semibold mb-1">Certifications</p><p class="text-ink-muted whitespace-pre-line">' + escapeHtml(origSections.certifications) + '</p></div>'
+                        : '';
+
+                    oldCard.innerHTML =
+                        '<div class="flex items-center justify-between border-b border-white/10 pb-4">' +
+                        '<div><span class="text-[10px] uppercase tracking-widest text-rose font-semibold">Before Optimization</span><h3 class="font-display font-bold text-[18px] text-ink mt-0.5">Old Resume</h3></div>' +
+                        '<span class="px-3 py-1 rounded-full bg-rose/15 text-rose text-[12px] font-bold tabular-nums">ATS Score: ' + beforeScore + ' / 100</span>' +
+                        '</div>' +
+                        '<div class="flex flex-col gap-4 text-[13px] leading-relaxed">' +
+                        '<div class="border-b border-white/10 pb-3">' +
+                        '<p class="font-display font-bold text-[17px] text-ink">' + escapeHtml(candidateName) + '</p>' +
+                        (headlineStep >= 0
+                            ? '<p data-diff-step="' + headlineStep + '" class="diff-block text-[12px] text-ink-muted mt-0.5 px-2 py-0.5 -mx-2 bg-rose/10 border-l-2 border-rose/60 rounded-r">' + escapeHtml(origHeadline || 'No headline') + '</p>'
+                            : (origHeadline ? '<p class="text-[12px] text-ink-muted mt-0.5">' + escapeHtml(origHeadline) + '</p>' : '')) +
+                        '<p class="text-[12px] text-ink-muted mt-1">' + escapeHtml(origContact) + '</p>' +
+                        '</div>' +
+                        (summaryStep >= 0
+                            ? '<div data-diff-step="' + summaryStep + '" class="diff-block p-2.5 -mx-2.5"><p class="text-[10px] uppercase tracking-wider text-ink-muted font-semibold mb-1">Summary</p><p class="text-ink-muted bg-rose/10 border-l-2 border-rose/60 pl-2.5 py-1 rounded-r">' + escapeHtml(origSummary || 'No summary section in original resume.') + '</p></div>'
+                            : '') +
+                        '<div class="flex flex-col gap-3"><p class="text-[10px] uppercase tracking-wider text-ink-muted font-semibold">Experience</p>' + origExpHtml + '</div>' +
+                        (skillsStep >= 0
+                            ? '<div data-diff-step="' + skillsStep + '" class="diff-block p-2.5 -mx-2.5"><p class="text-[10px] uppercase tracking-wider text-ink-muted font-semibold mb-1">Skills</p><p class="text-ink-muted bg-rose/10 border-l-2 border-rose/60 pl-2.5 py-1 rounded-r whitespace-pre-line">' + escapeHtml(origSkills || 'No dedicated skills section in original resume.') + '</p></div>'
+                            : '') +
+                        origEduHtml +
+                        origCertHtml +
+                        '</div>';
+                }
+
+                // SECTION 3: Render FULL Updated Resume card
+                if (updatedCard) {
+                    const updatedExpHtml = tailoredExpList.length
+                        ? tailoredExpList.map((exp, roleIdx) => {
+                            const heading = [exp.role, exp.company].filter(Boolean).join(' — ') || ('Experience #' + (roleIdx + 1));
+                            const meta = [exp.dates, exp.location].filter(Boolean).join(' • ');
+                            const bulletsHtml = (Array.isArray(exp.bullets) ? exp.bullets : []).map((b, bIdx) => {
+                                const step = newBulletToStep.get(roleIdx + ':' + bIdx);
+                                const stepAttr = typeof step === 'number' ? (' data-diff-step="' + step + '"') : '';
+                                return '<li' + stepAttr + ' class="diff-block p-2.5 -mx-2.5 bg-emerald/10 border-l-2 border-emerald rounded-r">• ' + highlightKeywordsHtml(b, highlightTerms) + '</li>';
+                            }).join('');
+                            return '<div class="flex flex-col gap-1.5">' +
+                                '<div class="flex flex-wrap items-baseline justify-between gap-2">' +
+                                '<p class="text-[11px] font-semibold text-champagne">' + escapeHtml(heading) + '</p>' +
+                                (meta ? '<span class="text-[11px] text-ink-muted">' + escapeHtml(meta) + '</span>' : '') +
+                                '</div>' +
+                                '<ul class="flex flex-col gap-2 text-ink">' + bulletsHtml + '</ul>' +
+                                '</div>';
+                        }).join('')
+                        : '<p class="text-ink-muted italic">No experience entries generated.</p>';
+
+                    const updatedSkillsHtml = Object.entries(newSkillsObj).length
+                        ? Object.entries(newSkillsObj).map(([cat, arr]) =>
+                            '<span class="font-semibold text-ink">' + escapeHtml(cat) + ':</span> ' +
+                            highlightKeywordsHtml(Array.isArray(arr) ? arr.join(', ') : String(arr || ''), highlightTerms)
+                        ).join('<br>')
+                        : escapeHtml(newSkillsFlat || origSkills || 'No skills listed');
+
+                    const renderListSection = (title, items) => {
+                        let normalized = [];
+                        if (Array.isArray(items)) {
+                            normalized = items.map((it) => String(it || '').trim()).filter(Boolean);
+                        } else if (typeof items === 'string' && items.trim()) {
+                            normalized = [items.trim()];
+                        }
+                        if (!normalized.length) return '';
+                        return '<div class="pt-1 border-t border-white/10"><p class="text-[10px] uppercase tracking-wider text-champagne font-semibold mb-1">' + escapeHtml(title) + '</p>' +
+                            '<ul class="flex flex-col gap-1 text-ink/90">' +
+                            normalized.map((it) => '<li class="break-words">• ' + escapeHtml(it) + '</li>').join('') +
+                            '</ul></div>';
+                    };
+
+                    updatedCard.innerHTML =
+                        '<div class="flex items-center justify-between border-b border-white/10 pb-4">' +
+                        '<div><span class="text-[10px] uppercase tracking-widest text-emerald font-semibold">' + escapeHtml(targetLabel) + '-Calibrated Output</span><h3 class="font-display font-bold text-[18px] text-ink mt-0.5">Updated Resume</h3></div>' +
+                        '<span class="px-3 py-1 rounded-full bg-emerald/15 text-emerald text-[12px] font-bold tabular-nums">ATS Score: ' + afterScore + ' / 100</span>' +
+                        '</div>' +
+                        '<div class="flex flex-col gap-4 text-[13px] leading-relaxed">' +
+                        '<div class="border-b border-white/10 pb-3">' +
+                        '<p class="font-display font-bold text-[17px] text-ink">' + escapeHtml(candidateName) + '</p>' +
+                        (headlineStep >= 0
+                            ? '<p data-diff-step="' + headlineStep + '" class="diff-block text-[12px] text-champagne mt-0.5 px-2 py-0.5 -mx-2 bg-emerald/10 border-l-2 border-emerald rounded-r font-medium">' + highlightKeywordsHtml(newHeadline, highlightTerms) + '</p>'
+                            : (newHeadline ? '<p class="text-[12px] text-champagne/90 mt-0.5">' + escapeHtml(newHeadline) + '</p>' : '')) +
+                        (tailored.contact_line ? '<p class="text-[12px] text-ink-muted mt-1">' + escapeHtml(tailored.contact_line) + '</p>' : '') +
+                        '</div>' +
+                        (summaryStep >= 0
+                            ? '<div data-diff-step="' + summaryStep + '" class="diff-block p-2.5 -mx-2.5"><p class="text-[10px] uppercase tracking-wider text-champagne font-semibold mb-1">Summary</p><p class="text-ink bg-emerald/10 border-l-2 border-emerald pl-2.5 py-1 rounded-r">' + highlightKeywordsHtml(newSummary, highlightTerms) + '</p></div>'
+                            : '') +
+                        '<div class="flex flex-col gap-3"><p class="text-[10px] uppercase tracking-wider text-champagne font-semibold">Experience</p>' + updatedExpHtml + '</div>' +
+                        (skillsStep >= 0
+                            ? '<div data-diff-step="' + skillsStep + '" class="diff-block p-2.5 -mx-2.5"><p class="text-[10px] uppercase tracking-wider text-champagne font-semibold mb-1">Technical Skills</p><p class="text-ink bg-emerald/10 border-l-2 border-emerald pl-2.5 py-1 rounded-r">' + updatedSkillsHtml + '</p></div>'
+                            : '') +
+                        renderListSection('Key Achievements', tailored.achievements) +
+                        renderListSection('Education', tailored.education) +
+                        renderListSection('Certifications', tailored.certifications) +
+                        renderListSection('Languages', tailored.languages) +
+                        '</div>';
+                }
+
+                diffBlocks = document.querySelectorAll('.diff-block');
+                totalSteps = Math.max(1, edits.length);
+                setDiffStep(0, false);
+            }
+
+            /* Hydrate Page 2 from authoritative server /api/latest-session with localStorage fallback */
+            let liveSession = null;
+
+            async function hydratePageTwo() {
+                const resolved = await Shared.fetchAuthoritativeSession();
+                if (resolved.session) {
+                    liveSession = resolved.session;
+                    renderLiveSession(liveSession, resolved);
+                } else {
+                    liveSession = null;
+                    renderEmptyState({
+                        wasReset: resolved.wasReset,
+                        serverOffline: window.location.protocol.startsWith('http') && !resolved.serverReachable
+                    });
+                }
+            }
+
+            hydratePageTwo();
+
+            // Keep Page 2 live-synced if Page 1 updates or resets in another tab
+            Shared.subscribeSyncEvents(() => {
+                hydratePageTwo();
+            });
+
+            // Wire top-right Download Updated Resume button (server API with shared OOXML .docx fallback)
+            const dataDownloadBtn = document.getElementById('btn-data-download-docx');
+            if (dataDownloadBtn) {
+                dataDownloadBtn.addEventListener('click', async () => {
+                    if (!liveSession || !liveSession.tailored) {
+                        window.location.href = 'index.html#ats-workspace';
+                        return;
+                    }
+                    try {
+                        let blob = null;
+                        let ext = '.docx';
+                        if (window.location.protocol.startsWith('http')) {
+                            try {
+                                const sendExport = (confirmUnverified) => fetch('/api/download-docx', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify(Object.assign({}, liveSession.tailored, {
+                                        confirm_unverified: Boolean(confirmUnverified),
+                                        hallucination_confirmed: Boolean(confirmUnverified)
+                                    }))
+                                });
+                                let resp = await sendExport(false);
+                                if (resp.status === 409) {
+                                    const blocked = await resp.json().catch(() => ({}));
+                                    if (!window.confirm((blocked.error || 'Confirm unverified items?') + '\n\nProceed with DOCX export?')) return;
+                                    resp = await sendExport(true);
+                                }
+                                if (resp.ok) blob = await resp.blob();
+                            } catch (_) {
+                                blob = null;
+                            }
+                        }
+                        if (!blob) {
+                            const built = await Shared.buildClientDocxBlob(liveSession.tailored);
+                            blob = built.blob;
+                            ext = built.ext;
+                        }
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        const safeName = (liveSession.tailored.name || 'Tailored_Resume').replace(/[^a-zA-Z0-9_-]+/g, '_');
+                        a.href = url;
+                        a.download = safeName + '_ATS_Optimized' + ext;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        setTimeout(() => URL.revokeObjectURL(url), 1500);
+                    } catch (err) {
+                        window.alert('Export failed: ' + (err && err.message ? err.message : 'Unknown error'));
+                    }
+                });
+            }
+
+            function setDiffStep(step, scrollIntoView) {
+                if (!diffBlocks.length || totalSteps <= 0) {
+                    if (stepCounter) stepCounter.textContent = '0 / 0';
+                    return;
+                }
+                currentStep = ((step % totalSteps) + totalSteps) % totalSteps;
+                if (stepCounter) stepCounter.textContent = (currentStep + 1) + ' / ' + totalSteps;
+                let firstActive = null;
+                diffBlocks.forEach((el) => {
+                    const s = parseInt(el.getAttribute('data-diff-step'), 10);
+                    if (s === currentStep) {
+                        el.classList.add('diff-active');
+                        if (!firstActive) firstActive = el;
+                    } else {
+                        el.classList.remove('diff-active');
+                    }
+                });
+                if (scrollIntoView && firstActive && typeof firstActive.scrollIntoView === 'function') {
+                    firstActive.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+
+            function stopPlay() {
+                if (playTimer) {
+                    clearInterval(playTimer);
+                    playTimer = null;
+                }
+                playIcon.textContent = 'play_arrow';
+                playLabel.textContent = 'Play Diff';
+            }
+
+            playBtn.addEventListener('click', () => {
+                if (totalSteps <= 0) return;
+                if (playTimer) {
+                    stopPlay();
+                } else {
+                    playIcon.textContent = 'pause';
+                    playLabel.textContent = 'Pause';
+                    setDiffStep(currentStep + 1, true);
+                    playTimer = setInterval(() => {
+                        setDiffStep(currentStep + 1, true);
+                    }, 2200);
+                }
+            });
+
+            document.getElementById('prevDiffStep').addEventListener('click', () => {
+                stopPlay();
+                setDiffStep(currentStep - 1, true);
+            });
+
+            document.getElementById('nextDiffStep').addEventListener('click', () => {
+                stopPlay();
+                setDiffStep(currentStep + 1, true);
+            });
+
+            setDiffStep(0, false);
+
+            const pageShell = document.getElementById('page-transition-shell');
+            let isTransitioning = false;
+
+            window.addEventListener('pageshow', (e) => {
+                if (e.persisted) {
+                    if (pageShell) {
+                        isTransitioning = false;
+                        pageShell.classList.remove('is-translucent', 'is-sliding-out');
+                        pageShell.style.animation = '';
+                    }
+                    hydratePageTwo();
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                const link = e.target && e.target.closest ? e.target.closest('[data-page-transition="overview"]') : null;
+                if (!link) return;
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                if (isTransitioning) return;
+                isTransitioning = true;
+                const targetHref = link.getAttribute('href') || 'index.html';
+
+                try {
+                    sessionStorage.setItem('synthetix_transition', 'from-data');
+                } catch (_) { }
+
+                if (pageShell) {
+                    pageShell.style.animation = 'none';
+                    pageShell.classList.add('is-translucent');
+                    setTimeout(() => {
+                        pageShell.classList.remove('is-translucent');
+                        pageShell.classList.add('is-sliding-out');
+                    }, 180);
+                }
+
+                setTimeout(() => {
+                    window.location.href = targetHref;
+                }, 520);
+            });
+
+            /* Dark Mode / Light Mode Toggle (displays current mode & persists across pages) */
+            const themeBtn = document.getElementById('theme-toggle-btn');
+            const themeIcon = document.getElementById('theme-toggle-icon');
+            const themeLabel = document.getElementById('theme-toggle-label');
+
+            function syncThemeUI(theme) {
+                const isLight = theme === 'light';
+                document.documentElement.setAttribute('data-theme', theme);
+                if (themeLabel) themeLabel.textContent = isLight ? 'Light Mode' : 'Dark Mode';
+                if (themeIcon) themeIcon.textContent = isLight ? 'light_mode' : 'dark_mode';
+                if (themeBtn) {
+                    themeBtn.setAttribute('aria-pressed', String(isLight));
+                    themeBtn.setAttribute('title', isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode');
+                }
+            }
+
+            const initialTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+            syncThemeUI(initialTheme);
+
+            if (themeBtn) {
+                themeBtn.addEventListener('click', () => {
+                    const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+                    const next = current === 'dark' ? 'light' : 'dark';
+                    document.documentElement.classList.add('theme-transitioning');
+                    syncThemeUI(next);
+                    try {
+                        localStorage.setItem('synthetix_theme', next);
+                    } catch (_) { }
+                    setTimeout(() => {
+                        document.documentElement.classList.remove('theme-transitioning');
+                    }, 420);
+                });
+            }
+        })();
+    </script>
+
+
+</body>
+
+</html>

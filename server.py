@@ -10,6 +10,8 @@ and exposes:
 import json
 import os
 import posixpath
+import threading
+import time
 from http.server import SimpleHTTPRequestHandler, HTTPServer
 from urllib.parse import unquote
 
@@ -27,6 +29,36 @@ PORT = int(os.environ.get("PORT", "8080"))
 MAX_BODY_BYTES = 5 * 1024 * 1024  # 5 MB
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+_SESSION_LOCK = threading.Lock()
+_LATEST_SESSION = None
+_SESSION_VERSION = 0
+_LAST_RESET_AT = 0
+
+
+def _set_latest_session(session_payload):
+    global _LATEST_SESSION, _SESSION_VERSION, _LAST_RESET_AT
+    with _SESSION_LOCK:
+        _SESSION_VERSION += 1
+        now_ms = int(time.time() * 1000)
+        if session_payload is None:
+            _LATEST_SESSION = None
+            _LAST_RESET_AT = now_ms
+            return None, _SESSION_VERSION, _LAST_RESET_AT
+        enriched = dict(session_payload)
+        enriched["session_version"] = _SESSION_VERSION
+        enriched["updated_at"] = now_ms
+        _LATEST_SESSION = enriched
+        return enriched, _SESSION_VERSION, _LAST_RESET_AT
+
+
+def _get_latest_session_state():
+    with _SESSION_LOCK:
+        return {
+            "session": _LATEST_SESSION,
+            "session_version": _SESSION_VERSION,
+            "reset_at": _LAST_RESET_AT,
+        }
+
 
 class PayloadTooLargeError(Exception):
     """Raised when an incoming HTTP request body exceeds MAX_BODY_BYTES."""
@@ -39,7 +71,7 @@ class ATSRequestHandler(SimpleHTTPRequestHandler):
     def _is_allowed_static_path(self, raw_path: str) -> bool:
         clean_path = unquote(raw_path.split("?", 1)[0].split("#", 1)[0])
         normalized = posixpath.normpath(clean_path)
-        if normalized in ("/", "/index.html"):
+        if normalized in ("/", "/index.html", "/data.html", "/ats-shared.js"):
             return True
         if normalized == "/stitch_ui" or normalized.startswith("/stitch_ui/"):
             rel_path = normalized.lstrip("/")
@@ -49,10 +81,22 @@ class ATSRequestHandler(SimpleHTTPRequestHandler):
         return False
 
     def do_GET(self):
+        clean_path = unquote(self.path.split("?", 1)[0].split("#", 1)[0])
+        if clean_path == "/api/latest-session":
+            self._send_json(200, _get_latest_session_state())
+            return
         if not self._is_allowed_static_path(self.path):
             self.send_error(404, "File not found")
             return
         super().do_GET()
+
+    def do_DELETE(self):
+        clean_path = unquote(self.path.split("?", 1)[0].split("#", 1)[0])
+        if clean_path == "/api/latest-session":
+            _, version, reset_at = _set_latest_session(None)
+            self._send_json(200, {"ok": True, "session_version": version, "reset_at": reset_at})
+            return
+        self._send_json(404, {"error": "Endpoint not found"})
 
     def do_HEAD(self):
         if not self._is_allowed_static_path(self.path):
@@ -84,6 +128,7 @@ class ATSRequestHandler(SimpleHTTPRequestHandler):
         encoded = json.dumps(payload).encode("utf-8")
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(encoded)))
         self.end_headers()
         self.wfile.write(encoded)
@@ -96,6 +141,11 @@ class ATSRequestHandler(SimpleHTTPRequestHandler):
             return
         except Exception as exc:
             self._send_json(400, {"error": f"Invalid JSON payload: {exc}"})
+            return
+
+        if self.path == "/api/reset-session":
+            _, version, reset_at = _set_latest_session(None)
+            self._send_json(200, {"ok": True, "session_version": version, "reset_at": reset_at})
             return
 
         if self.path in ("/api/analyze", "/api/rewrite"):
@@ -147,9 +197,13 @@ class ATSRequestHandler(SimpleHTTPRequestHandler):
                     {"filename": "tailored_resume.docx"},
                 )
                 eval_after = evaluate_resume_against_jd(tailored_parsed, jd_text, role_title)
-                self._send_json(
-                    200,
+                saved_session, version, _ = _set_latest_session(
                     {
+                        "filename": file_meta.get("filename") or "Uploaded_Resume",
+                        "resume_text": resume_text,
+                        "jd_text": jd_text,
+                        "role_title": role_title,
+                        "company_name": company_name,
                         "parsed": parsed,
                         "eval_before": eval_before,
                         "tailored": tailored,
@@ -157,8 +211,21 @@ class ATSRequestHandler(SimpleHTTPRequestHandler):
                         "verification_gate": tailored.get("verification_gate"),
                         "render_blocked": tailored.get("render_blocked", False),
                         "requires_confirmation": tailored.get("requires_confirmation", False),
-                    },
+                        "engine_mode": "server",
+                    }
                 )
+                response_payload = {
+                    "parsed": parsed,
+                    "eval_before": eval_before,
+                    "tailored": tailored,
+                    "eval_after": eval_after,
+                    "verification_gate": tailored.get("verification_gate"),
+                    "render_blocked": tailored.get("render_blocked", False),
+                    "requires_confirmation": tailored.get("requires_confirmation", False),
+                    "session_version": version,
+                    "updated_at": saved_session["updated_at"],
+                }
+                self._send_json(200, response_payload)
                 return
             except Exception as exc:
                 self._send_json(500, {"error": f"Analysis failed: {exc}"})
